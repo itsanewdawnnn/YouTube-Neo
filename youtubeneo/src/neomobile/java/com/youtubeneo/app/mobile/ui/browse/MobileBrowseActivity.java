@@ -27,6 +27,7 @@ import com.youtubeneo.mediaserviceinterfaces.ServiceManager;
 import com.youtubeneo.mediaserviceinterfaces.data.MediaGroup;
 import com.youtubeneo.mediaserviceinterfaces.oauth.Account;
 import com.youtubeneo.app.common.app.presenters.SearchPresenter;
+import com.youtubeneo.app.common.app.presenters.YTSignInPresenter;
 import com.youtubeneo.app.common.misc.MediaServiceManager;
 import com.youtubeneo.app.mobile.cast.CastController;
 import com.youtubeneo.app.mobile.cast.CastPicker;
@@ -35,10 +36,12 @@ import com.youtubeneo.app.mobile.stats.StatsDialogs;
 import com.youtubeneo.app.mobile.ui.account.MobileProfileActivity;
 import com.youtubeneo.app.mobile.ui.base.MobileActivity;
 import com.youtubeneo.app.mobile.ui.prefs.MobileNotificationPrefs;
+import com.youtubeneo.app.mobile.ui.signin.SignInAutoStartPolicy;
 import com.youtubeneo.app.mobile.ui.signin.SignInReturnController;
 import com.youtubeneo.app.mobile.ui.you.YouTabFragment;
 import com.youtubeneo.app.mobile.update.LaunchUpdateNotices;
 import com.youtubeneo.app.R;
+import com.youtubeneo.youtubeapi.auth.V2.DeviceCodeSessionStore;
 import com.youtubeneo.youtubeapi.service.YouTubeServiceManager;
 
 public class MobileBrowseActivity extends MobileActivity {
@@ -62,6 +65,8 @@ public class MobileBrowseActivity extends MobileActivity {
     private static final String STATE_SUBPAGE_TITLE = "yn_subpage_title";
     private static final String STATE_SUBPAGE_PARENT = "yn_subpage_parent";
     private static final String STATE_SUBPAGE_SECTION = "yn_subpage_section";
+    private static final String SIGN_IN_PREFS = "mobile_signin_prefs";
+    private static final String KEY_SIGN_IN_AUTO_STARTED = "auto_start_done";
 
     /** Snapshot of a browse page so Back from Shorts can restore it. */
     private static final class PageState {
@@ -252,6 +257,11 @@ public class MobileBrowseActivity extends MobileActivity {
         }
 
         // One-time launch dialogs, one after another - never stacked.
+        // Plug-and-play sign-in: a fresh install goes straight to Google sign-in, so the launch
+        // dialogs wait for the next launch instead of sitting behind the sign-in screen.
+        if (savedInstanceState == null && maybeAutoStartSignIn()) {
+            return;
+        }
         LaunchDialogQueue dialogs = new LaunchDialogQueue(this);
         if (savedInstanceState == null) { // fresh start, not rotation/recreate
             dialogs.add(this::checkUploadNotifications);
@@ -261,6 +271,23 @@ public class MobileBrowseActivity extends MobileActivity {
         // update-available notice + one-time "What's new"
         dialogs.add(done -> LaunchUpdateNotices.onHomeCreated(this, done));
         dialogs.start();
+    }
+
+    /**
+     * Opens the sign-in screen once on a fresh signed-out install, so the user never has to find
+     * the sign-in button before using the app. Returns true when sign-in was started.
+     */
+    private boolean maybeAutoStartSignIn() {
+        boolean pending = DeviceCodeSessionStore.hasValidSession(System.currentTimeMillis());
+        android.content.SharedPreferences prefs =
+                getSharedPreferences(SIGN_IN_PREFS, MODE_PRIVATE);
+        boolean attempted = prefs.getBoolean(KEY_SIGN_IN_AUTO_STARTED, false);
+        if (!SignInAutoStartPolicy.shouldAutoStart(isSignedIn(), attempted, pending)) {
+            return false;
+        }
+        prefs.edit().putBoolean(KEY_SIGN_IN_AUTO_STARTED, true).apply();
+        YTSignInPresenter.instance(this).start();
+        return true;
     }
 
     private void bindShell() {

@@ -71,27 +71,6 @@
         <item name="android:contentDescription">@null</item>
     </style>
 
-    <!-- Sign-in step rows: numbered circle plus label. -->
-    <style name="YnSignInStepNumber">
-        <item name="android:layout_width">24dp</item>
-        <item name="android:layout_height">24dp</item>
-        <item name="android:background">@drawable/bg_yn_signin_step</item>
-        <item name="android:gravity">center</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textColor">@color/mobile_text_secondary</item>
-        <item name="android:textSize">12sp</item>
-    </style>
-
-    <style name="YnSignInStepText">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginStart">14dp</item>
-        <item name="android:lineSpacingExtra">2dp</item>
-        <item name="android:textColor">@color/mobile_text_secondary</item>
-        <item name="android:textSize">14sp</item>
-    </style>
-
     <!-- Primary pill button (Sign in, Retry): 40dp tall, 24dp side padding, 14sp medium. -->
     <style name="YnPillButtonBase">
         <item name="android:layout_width">wrap_content</item>

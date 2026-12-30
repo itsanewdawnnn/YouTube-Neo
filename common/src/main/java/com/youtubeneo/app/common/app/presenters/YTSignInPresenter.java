@@ -20,7 +20,9 @@ public class YTSignInPresenter extends SignInPresenter {
     private static final String TAG = YTSignInPresenter.class.getSimpleName();
     // yt.be/activate drops the user_code query on redirect; this URL keeps the code prefilled.
     private static final String SIGN_IN_URL = "https://www.youtube.com/activate"; // 18+, no search history
-    private static final String QR_SIGN_IN_URL = "https://youtube.com/qr/activate/";
+    // Google's device page receives the code in the query and renders it already filled in, so the
+    // user never types the code. It is the final page of the YouTube activation redirect chain.
+    private static final String GOOGLE_DEVICE_URL = "https://accounts.google.com/device?user_code=";
     //private static final String SIGN_IN_URL = "https://youtube.com/tv/activate"; // 18+, no search history
     //private static final String SIGN_IN_URL = "https://youtube.com/activate"; // age restricted, supports search history
     @SuppressLint("StaticFieldLeak")
@@ -117,7 +119,7 @@ public class YTSignInPresenter extends SignInPresenter {
                         userCode -> {
                             SignInView view = getView();
                             if (view != null) {
-                                view.showCode(userCode, SIGN_IN_URL, QR_SIGN_IN_URL + userCode.replace(" ", "-"));
+                                view.showCode(userCode, SIGN_IN_URL, GOOGLE_DEVICE_URL + userCode.replace(" ", "-"));
                             }
                         },
                         error -> {

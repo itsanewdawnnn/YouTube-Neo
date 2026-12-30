@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Single-phone sign-in. Sign-in starts on its own: the app fetches a Google device code and
-    opens the prefilled activation URL in Chrome Custom Tabs. There is no instruction page and
-    no extra "Continue in browser" tap; Google's own device-connection page still asks the user
-    to approve the account and code, which is a Google OAuth requirement.
+    opens Google's device page with the code already filled in, in an in-app Chrome Custom Tab.
+    The user only approves the account on Google's page; no code typing and no in-app steps.
 
-    This screen shows three states: waiting for the code / for Google (wait block), and the
+    This screen shows two states: waiting for the code / for Google (wait block), and the
     error block when the code fetch, browser launch or Google sign-in fails. The layout ids
-    signin_title, signin_status, signin_wait_block, signin_steps_block, signin_error_block,
-    signin_error_body and signin_retry_button are used by MobileSignInFragment.
+    signin_title, signin_status, signin_wait_block, signin_error_block, signin_error_body and
+    signin_retry_button are used by MobileSignInFragment.
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -87,64 +86,6 @@
                 android:text="@string/mobile_signin_opening"
                 android:textColor="@color/mobile_text_primary"
                 android:textSize="15sp" />
-        </LinearLayout>
-
-        <!-- What happens next, so the waiting screen never looks empty. -->
-        <LinearLayout
-            android:id="@+id/signin_steps_block"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="vertical"
-            android:padding="18dp"
-            android:background="@drawable/bg_yn_signin_card">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    style="@style/YnSignInStepNumber"
-                    android:text="@string/mobile_signin_step_1" />
-
-                <TextView
-                    style="@style/YnSignInStepText"
-                    android:text="@string/mobile_signin_step_browser" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    style="@style/YnSignInStepNumber"
-                    android:text="@string/mobile_signin_step_2" />
-
-                <TextView
-                    style="@style/YnSignInStepText"
-                    android:text="@string/mobile_signin_step_approve" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    style="@style/YnSignInStepNumber"
-                    android:text="@string/mobile_signin_step_3" />
-
-                <TextView
-                    style="@style/YnSignInStepText"
-                    android:text="@string/mobile_signin_step_return" />
-            </LinearLayout>
         </LinearLayout>
 
         <!-- Error state: replaces the waiting UI so the user sees the failure and a Retry. -->

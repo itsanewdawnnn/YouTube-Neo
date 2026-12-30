@@ -55,9 +55,8 @@ public class MobileSignInFragment extends Fragment implements SignInView {
     private SignInPresenter mPresenter;
     private View mTitleView;
     private TextView mStatusView;
-    /** Waiting card (spinner + status) and the "what happens next" steps card. */
+    /** Waiting card (spinner + status). */
     private View mWaitBlock;
-    private View mStepsBlock;
     private View mErrorBlock;
     private TextView mErrorBody;
     private boolean mBrowserLaunched;
@@ -132,7 +131,6 @@ public class MobileSignInFragment extends Fragment implements SignInView {
         mTitleView = view.findViewById(R.id.signin_title);
         mStatusView = view.findViewById(R.id.signin_status);
         mWaitBlock = view.findViewById(R.id.signin_wait_block);
-        mStepsBlock = view.findViewById(R.id.signin_steps_block);
         mErrorBlock = view.findViewById(R.id.signin_error_block);
         mErrorBody = view.findViewById(R.id.signin_error_body);
 
@@ -347,10 +345,9 @@ public class MobileSignInFragment extends Fragment implements SignInView {
         if (mTitleView != null) mTitleView.setVisibility(View.GONE);
     }
 
-    /** Show or hide the waiting card and the steps card together. */
+    /** Show or hide the waiting card. */
     private void setWaiting(boolean waiting) {
         if (mWaitBlock != null) mWaitBlock.setVisibility(waiting ? View.VISIBLE : View.GONE);
-        if (mStepsBlock != null) mStepsBlock.setVisibility(waiting ? View.VISIBLE : View.GONE);
     }
 
     /** Plain wording for the failures a user can act on; no internal/credential detail is shown. */

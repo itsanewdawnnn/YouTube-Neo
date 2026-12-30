@@ -171,6 +171,15 @@ public class MobileSignInLifecycleTest {
     }
 
     @Test
+    public void autoStartOnlyOnFreshSignedOutLaunch() {
+        // Fresh install: no account, never attempted, no resumed session.
+        assertTrue(SignInAutoStartPolicy.shouldAutoStart(false, false, false));
+        assertFalse(SignInAutoStartPolicy.shouldAutoStart(true, false, false)); // already signed in
+        assertFalse(SignInAutoStartPolicy.shouldAutoStart(false, true, false)); // already asked once
+        assertFalse(SignInAutoStartPolicy.shouldAutoStart(false, false, true)); // poll resumes instead
+    }
+
+    @Test
     public void singleAccountPickerIsSuppressedButMultipleAccountsAreShown() {
         assertTrue(SignInUiPolicy.shouldSuppressAccountPicker(0));
         assertTrue(SignInUiPolicy.shouldSuppressAccountPicker(1));
