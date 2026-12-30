@@ -16,7 +16,7 @@ import java.util.Map;
 
 public class OkHttpManager {
     private static final String TAG = OkHttpManager.class.getSimpleName();
-    private static OkHttpManager sInstance;
+    private static volatile OkHttpManager sInstance;
     private OkHttpClient mClient;
     private final boolean mEnableProfiler;
 
@@ -29,11 +29,18 @@ public class OkHttpManager {
     }
 
     public static OkHttpManager instance(boolean enableProfiler) {
-        if (sInstance == null) {
-            sInstance = new OkHttpManager(enableProfiler);
+        OkHttpManager instance = sInstance;
+        if (instance == null) {
+            synchronized (OkHttpManager.class) {
+                instance = sInstance;
+                if (instance == null) {
+                    instance = new OkHttpManager(enableProfiler);
+                    sInstance = instance;
+                }
+            }
         }
 
-        return sInstance;
+        return instance;
     }
 
     public static void unhold() {
@@ -147,7 +154,7 @@ public class OkHttpManager {
         }
     }
 
-    public OkHttpClient getClient() {
+    public synchronized OkHttpClient getClient() {
         if (mClient == null) {
             OkHttpCommons.enableProfiler = mEnableProfiler;
             mClient = OkHttpCommons.setupBuilder(new OkHttpClient.Builder()).build();

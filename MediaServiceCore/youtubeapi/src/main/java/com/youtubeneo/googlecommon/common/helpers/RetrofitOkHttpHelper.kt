@@ -16,7 +16,7 @@ internal object RetrofitOkHttpHelper {
     private val authSkipList = CopyOnWriteArrayList<Request>() // possible parallel access (ArrayIndexOutOfBoundsException on line 28)
 
     @JvmStatic
-    val authHeaders = mutableMapOf<String, String>()
+    val authHeaders: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
 
     @JvmStatic
     val client: OkHttpClient by lazy { createClient() }

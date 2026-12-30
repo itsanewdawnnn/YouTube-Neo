@@ -9,10 +9,16 @@ import org.chromium.net.impl.NativeCronetProvider
 
 object CronetManager {
     private val TAG = CronetManager::class.java.simpleName
+    @Volatile
     private var engine: CronetEngine? = null
 
     @JvmStatic
     fun getEngine(context: Context): CronetEngine? {
+        val current = engine
+        if (current != null) {
+            return current
+        }
+
         if (engine == null) {
             //val wrapper = CronetEngineWrapper(context)
             //engine = wrapper.cronetEngine
@@ -69,7 +75,11 @@ object CronetManager {
                 //    builder.setExperimentalOptions(experimentalOptions)
                 //}
 
-                engine = builder.build()
+                synchronized(this) {
+                    if (engine == null) {
+                        engine = builder.build()
+                    }
+                }
             } catch (e: UnsatisfiedLinkError) {
                 // Fatal Exception: java.lang.UnsatisfiedLinkError
                 // Cannot load library: soinfo_relocate(linker.cpp:982): cannot locate symbol "getauxval" referenced by "libcronet.101.0.4951.41.so".

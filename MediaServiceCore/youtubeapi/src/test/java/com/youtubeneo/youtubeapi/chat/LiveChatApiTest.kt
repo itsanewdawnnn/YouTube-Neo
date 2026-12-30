@@ -34,7 +34,7 @@ class LiveChatApiTest {
     @Test
     fun testThatLiveChatResultIsNotEmpty() {
         val watchNextResult = mWatchNextApi.getWatchNextResult(WatchNextApiHelper.getWatchNextQuery(AppClient.TV, TestHelpers.VIDEO_ID_LIVE))
-        val watchNext = watchNextResult.execute().body
+        val watchNext = watchNextResult.execute().body()
 
         val liveChatResult = getLiveChatResult(watchNext?.getLiveChatToken())
 
@@ -45,7 +45,7 @@ class LiveChatApiTest {
     @Test
     fun testThatLiveContinuationIsWorking() {
         val watchNextResult = mWatchNextApi.getWatchNextResult(WatchNextApiHelper.getWatchNextQuery(AppClient.TV, TestHelpers.VIDEO_ID_LIVE))
-        val watchNext = watchNextResult.execute().body
+        val watchNext = watchNextResult.execute().body()
 
         var liveChatResult = getLiveChatResult(watchNext?.getLiveChatToken())
         val originContinuation = liveChatResult?.getContinuation()?.continuation

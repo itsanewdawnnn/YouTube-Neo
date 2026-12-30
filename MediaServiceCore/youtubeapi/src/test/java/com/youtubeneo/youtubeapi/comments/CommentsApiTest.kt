@@ -102,7 +102,7 @@ class CommentsApiTest {
 
     private fun getCommentsKey(): String? {
         val watchNextResult = mWatchNextApi.getWatchNextResult(WatchNextApiHelper.getWatchNextQuery(AppClient.TV, TestHelpers.VIDEO_ID_CAPTIONS))
-        val watchNext = watchNextResult.execute().body
+        val watchNext = watchNextResult.execute().body()
         val commentsKey = watchNext?.getCommentPanel()?.getTopCommentsToken()
         return commentsKey
     }

@@ -114,15 +114,16 @@ public class AuthService {
         return getAccessTokenWait(deviceCode, 0, 0);
     }
 
+    /** Lets the caller cancel a waiting poll promptly when the sign-in screen is left. */
+    public interface Cancellation {
+        boolean isCancelled();
+    }
+
     /**
      * Polls Google until the user approves or denies the device code, the code expires, or the
      * bounded wait ends. A denial or expiry ends the poll immediately instead of retrying until
      * the full timeout.
      */
-    /** Lets the caller cancel a waiting poll promptly when the sign-in screen is left. */
-    public interface Cancellation {
-        boolean isCancelled();
-    }
 
     public AccessToken getAccessTokenWait(String deviceCode, int intervalSeconds, int expiresInSeconds)
             throws InterruptedException {
