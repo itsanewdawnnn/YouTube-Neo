@@ -720,8 +720,12 @@ public class MobileBrowseFragment extends Fragment implements BrowseView {
             mGridAdapter = null;
         } else {
             applyGridSpan();
+            if (isListGridSection(mSelectedSectionId)) {
+                mGridSpan = 1;
+                mGridCardWidth = getResources().getDisplayMetrics().widthPixels;
+            }
             mGridAdapter = new VideoCardAdapter(mGridCardWidth, mVideoClick, mVideoLongClick);
-            mGridAdapter.setListMode(mGridSpan == 1 && isListGridSection(mSelectedSectionId));
+            mGridAdapter.setListMode(isListGridSection(mSelectedSectionId));
             if (mShortsGrid) {
                 mGridAdapter.setAdaptiveStyles(true);
                 mGridAdapter.setVerticalShorts(true);
@@ -740,11 +744,15 @@ public class MobileBrowseFragment extends Fragment implements BrowseView {
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         applyGridSpan();
+        if (isListGridSection(mSelectedSectionId)) {
+            mGridSpan = 1;
+            mGridCardWidth = getResources().getDisplayMetrics().widthPixels;
+        }
         if (mContentList != null && mContentList.getLayoutManager() instanceof GridLayoutManager) {
             ((GridLayoutManager) mContentList.getLayoutManager()).setSpanCount(mGridSpan);
         }
         if (mGridAdapter != null) {
-            mGridAdapter.setListMode(mGridSpan == 1 && isListGridSection(mSelectedSectionId));
+            mGridAdapter.setListMode(isListGridSection(mSelectedSectionId));
             mGridAdapter.setCardWidth(mGridCardWidth);
         }
         mShelfCardWidth = getResources().getDisplayMetrics().widthPixels
