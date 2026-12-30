@@ -36,8 +36,8 @@
 
         <FrameLayout
             android:id="@+id/card_thumb_frame"
-            android:layout_width="144dp"
-            android:layout_height="81dp"
+            android:layout_width="@dimen/yn_thumb_compact_width"
+            android:layout_height="@dimen/yn_thumb_compact_height"
             android:background="@drawable/bg_yn_thumb"
             android:clipToOutline="true">
 

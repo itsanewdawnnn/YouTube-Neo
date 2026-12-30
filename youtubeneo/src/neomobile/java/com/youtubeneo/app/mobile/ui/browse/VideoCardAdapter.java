@@ -46,9 +46,9 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
     private static final int VIEW_VIDEO_CARD = 0;
     private static final int VIEW_SHORT_CARD = 1;
     private static final int VIEW_PLAYLIST_CARD = 2;
-    private static final int VIEW_VIDEO_LIST = 4;
-    private static final int VIEW_PLAYLIST_LIST = 5;
-    private static final int VIEW_CHANNEL_CARD = 6;
+    private static final int VIEW_VIDEO_LIST = 3;
+    private static final int VIEW_PLAYLIST_LIST = 4;
+    private static final int VIEW_CHANNEL_CARD = 5;
 
     private int mCardWidth;
     private final OnVideoAction mClick;
@@ -313,6 +313,28 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
 
         Video video = mVideos.get(position);
         holder.title.setText(video.getTitle());
+
+        if (holder.style == STYLE_CHANNEL) {
+            CharSequence second = video.getSecondTitle();
+            String sub = second != null ? second.toString() : video.getAuthor();
+            holder.author.setText(sub != null ? sub : "");
+            if (holder.avatar != null) {
+                holder.avatar.setVisibility(View.VISIBLE);
+                Glide.with(holder.itemView.getContext())
+                        .load(video.getCardImageUrl())
+                        .placeholder(R.drawable.mobile_avatar_placeholder)
+                        .error(R.drawable.mobile_avatar_placeholder)
+                        .circleCrop()
+                        .into(holder.avatar);
+            }
+            holder.itemView.setOnClickListener(v -> {
+                if (mClick != null) {
+                    mClick.onVideo(video);
+                }
+            });
+            return;
+        }
+
         String author = video.getAuthor();
         if (holder.style != STYLE_VIDEO && (author == null || author.isEmpty())) {
             // Shorts/playlist tiles often carry no author; show their secondary line
@@ -341,27 +363,6 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
             }
         }
         holder.author.setText(author != null ? author : "");
-
-        if (holder.style == STYLE_CHANNEL) {
-            CharSequence second = video.getSecondTitle();
-            String sub = second != null ? second.toString() : video.getAuthor();
-            holder.author.setText(sub != null ? sub : "");
-            if (holder.avatar != null) {
-                holder.avatar.setVisibility(View.VISIBLE);
-                Glide.with(holder.itemView.getContext())
-                        .load(video.getCardImageUrl())
-                        .placeholder(R.drawable.mobile_avatar_placeholder)
-                        .error(R.drawable.mobile_avatar_placeholder)
-                        .circleCrop()
-                        .into(holder.avatar);
-            }
-            holder.itemView.setOnClickListener(v -> {
-                if (mClick != null) {
-                    mClick.onVideo(video);
-                }
-            });
-            return;
-        }
 
         // Duration/length badge overlaid on the thumbnail (YouTube-style). video.badge holds
         // the duration text ("12:34") for normal videos and occasionally a label ("LIVE").
