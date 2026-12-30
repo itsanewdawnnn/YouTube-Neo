@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppUpdateChecker -->
+    <!-- \t\t\t\t\t\t\t\t\t\t\tversion_number ↓        ↓ app_name -->
+    <string name="app_update_new_version">Versi baru (%1$s) dari %2$s tersedia!</string>
+    <string name="upgrade">Perbarui</string>
+    <string name="cancel">Batal</string>
+    <string name="pref_check_updates_title">Periksa pembaruan</string>
+    <string name="pref_min_interval_title">Interval pembaruan minimum</string>
+    <string name="pref_min_interval_summary">Jeda minimum antar pemeriksaan pembaruan, dalam menit</string>
+    <string name="no_external_storage_error">Tidak dapat memasang pembaruan karena penyimpanan eksternal tidak tersedia.</string>
+    <string name="cant_download_msg">Tidak dapat mengunduh pembaruan. Periksa koneksi Anda, lalu coba lagi.</string>
+    <string name="download_no_internet">Tidak ada koneksi internet. Periksa Wi-Fi atau data seluler, lalu coba lagi.</string>
+    <string name="download_starting">Memulai unduhan: %1$s</string>
+</resources>

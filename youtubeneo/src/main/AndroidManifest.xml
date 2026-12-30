@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Speech recognizer on Android 11+ -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <!-- Sign-in opens the activation URL in a real browser (Chrome Custom Tabs or an
+             explicit browser package). -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Network-return auto-resume (NetworkResumeHelper) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- DIAL discovery (SSDP multicast) -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- targetSdk 34: every foreground service must declare a type + matching permission. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="true" />
+
+    <!-- android:usesCleartextTraffic - allow HTTP traffic -->
+    <!-- Alt cleartext options: https://stackoverflow.com/questions/45940861/android-8-cleartext-http-traffic-not-permitted -->
+    <application
+        android:name="com.youtubeneo.app.mobile.ui.main.MobileApplication"
+        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:allowBackup="true"
+        android:allowAudioPlaybackCapture="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.YouTubeNeo.Mobile"
+        tools:ignore="GoogleAppIndexingWarning,LockedOrientationActivity,UnusedAttribute,DiscouragedApi">
+
+        <!-- Lazy WorkManager init. See MainApplication#getWorkManagerConfiguration -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                tools:node="remove" />
+        </provider>
+
+        <!-- Launcher. Finishes itself right after delegating, so its transient task is harmless.
+             The splash theme gives a branded launch experience. -->
+        <activity
+            android:name="com.youtubeneo.app.main.SplashActivity"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.YouTubeNeo.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Process intents from other apps -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH"/>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED"/>
+
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+
+                <data android:scheme="http"/>
+                <data android:scheme="https"/>
+                <data android:host="youtube.com"/>
+                <data android:host="www.youtube.com"/>
+                <data android:host="m.youtube.com"/>
+                <data android:host="youtu.be"/>
+                <data android:pathPattern=".*"/>
+                <data android:host="search" android:scheme="youtube"/>
+                <data android:host="play" android:scheme="youtube"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH"/>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED"/>
+
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+
+                <data android:scheme="vnd.youtube"/>
+                <data android:scheme="vnd.youtube.launch"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+
+        <!-- Mini-player (#96): the player shares the app task (singleTask, no separate affinity) so
+             Recent Apps shows one YouTube Neo card. Minimising finishes the player Activity while
+             the engine/MediaSession stay alive in the retained playback session; expanding adopts
+             that session. -->
+        <!-- Phone playback host. Extends the shared PlaybackActivity; screen orientation is
+             chosen at runtime by video type — portrait for Shorts, landscape otherwise.
+             screenOrientation="behind" makes it open in the caller's orientation (Home is
+             portrait) so a Short never flashes landscape before the runtime lock applies. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.playback.MobilePlaybackActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="behind"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- Native phone settings dialog. screenOrientation="behind" so dialogs opened from the
+             landscape player stay landscape and dialogs opened from Home stay portrait.
+             adjustResize so a software keyboard pushes the list instead of covering it. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.dialogs.MobileAppDialogActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="behind"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.YouTubeNeo.Mobile.TranslucentPanel" />
+
+        <!-- Native phone Home screen. singleTask = the root of the app task. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.browse.MobileBrowseActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- Dedicated Profile/account screen reached from the You tab header. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.account.MobileProfileActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- Native phone sign-in screen -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.signin.MobileSignInActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- "All subscriptions": list of followed channels with search (Subscriptions tab). -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.subscriptions.MobileSubscriptionsActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- Native phone Channel-uploads screen. Same task as the rest; singleTop so revisiting
+             from a video card reuses the existing instance. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.channeluploads.MobileChannelUploadsActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- Native phone Channel screen. singleTop so revisiting a channel from a video card
+             reuses the existing instance rather than stacking duplicates. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.channel.MobileChannelActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- Phone Settings screen. Opens over Home or the player; translucent window (theme set in
+             initTheme) so the screen underneath is paused, not stopped. "behind" keeps the
+             orientation of whatever it was opened from. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.browse.MobileSettingsActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="behind"
+            android:theme="@style/Theme.YouTubeNeo.Mobile.TranslucentPanel" />
+
+        <!-- Offline library and its plain file player. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.offline.MobileOfflineActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+        <activity
+            android:name="com.youtubeneo.app.mobile.offline.MobileOfflinePlayerActivity"
+            android:exported="false"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+        <!-- "Playing on TV" remote screen (Play on TV). -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.cast.CastRemoteActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- Native phone About screen. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.about.MobileAboutActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- Native phone Search screen. singleTask so when the player closes, relaunching
+             this activity routes to the existing instance and clears the player off the top
+             (singleTop would instead spawn a duplicate below the player). adjustResize so the
+             keyboard pushes the results/suggestions list instead of covering it. -->
+        <activity
+            android:name="com.youtubeneo.app.mobile.ui.search.MobileSearchActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.YouTubeNeo.Mobile" />
+
+        <!-- Media notification for the player's MediaSession (shade, lockscreen, media
+             carousel); also keeps background audio alive. -->
+        <service
+            android:name="com.youtubeneo.app.mobile.notifications.MediaNotificationService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- targetSdk 34: foreground services need a declared type. Common's
+             BackgroundPlaybackService (keeps the process alive) declares none, and
+             WorkManager's SystemForegroundService backs the offline-save worker. -->
+        <service
+            android:name="com.youtubeneo.app.common.misc.BackgroundPlaybackService"
+            android:foregroundServiceType="mediaPlayback"
+            tools:node="merge" />
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
+    </application>
+
+</manifest>

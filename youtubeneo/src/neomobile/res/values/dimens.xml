@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="progress_bar_height">3dp</dimen>
+
+    <!--
+        Phone override: the main default frames captions with 150sp of horizontal padding on
+        each side, which collapses the caption box to near-zero width on a ~360dp phone and
+        hides subtitles. Keep a small margin so captions span the screen width.
+    -->
+    <dimen name="subtitle_horizontal_padding">16dp</dimen>
+
+</resources>

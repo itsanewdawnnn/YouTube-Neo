@@ -1,0 +1,37 @@
+package com.youtubeneo.googleapi.service
+
+import android.net.Uri
+import com.youtubeneo.googleapi.drive3.DriveServiceInt
+import com.youtubeneo.sharedutils.rx.RxHelper
+import io.reactivex.rxjava3.core.Observable
+import java.io.File
+import java.io.InputStream
+
+object DriveService {
+    @JvmStatic
+    fun uploadFile(file: File, path: Uri): Observable<Void> {
+        return RxHelper.fromRunnable { DriveServiceInt.uploadFile(file, path) }
+    }
+
+    @JvmStatic
+    fun uploadFile(content: String, path: Uri): Observable<Void> {
+        return RxHelper.fromRunnable { DriveServiceInt.uploadFile(content, path) }
+    }
+
+    @JvmStatic
+    fun getFile(path: Uri): Observable<InputStream> {
+        return RxHelper.fromCallable { DriveServiceInt.getFile(path)!! }
+    }
+
+    @JvmStatic
+    @Suppress("UNCHECKED_CAST")
+    fun getFileList(path: Uri): Observable<List<String>> {
+        return RxHelper.fromCallable { DriveServiceInt.getFileList(path)!! as List<String> }
+    }
+
+    @JvmStatic
+    @Suppress("UNCHECKED_CAST")
+    fun getFolderList(path: Uri): Observable<List<String>> {
+        return RxHelper.fromCallable { DriveServiceInt.getFolderList(path)!! as List<String> }
+    }
+}

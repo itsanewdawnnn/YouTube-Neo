@@ -1,0 +1,30 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'androidx.fragment'
+    testOptions.unitTests.includeAndroidResources = true
+
+    defaultConfig {
+        versionCode = 10
+        versionName = "1.0.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+
+    api 'androidx.activity:activity:' + activityXVersion // used inside other app modules
+    implementation 'androidx.annotation:annotation:' + annotationXVersion
+    implementation 'androidx.core:core:' + coreXVersion
+    implementation 'androidx.viewpager:viewpager:' + viewpagerXVersion
+    implementation 'androidx.loader:loader:' + loaderXVersion
+}

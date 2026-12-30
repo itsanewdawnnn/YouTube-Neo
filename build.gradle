@@ -1,0 +1,53 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+apply from: gradle.ext.sharedModulesConstants
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.5.3'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0'
+        classpath 'com.google.gms:google-services:4.6.0'
+        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri('https://jitpack.io') }
+    }
+    configurations.all {
+        resolutionStrategy.force 'com.squareup.okhttp3:okhttp:' + okhttpVersion
+        resolutionStrategy.force 'com.squareup.okhttp3:okhttp-brotli:' + okhttpVersion
+
+        exclude group: 'androidx.fragment', module: 'fragment'
+    }
+}
+
+// Shared Android configuration for every module, including the vendored ExoPlayer fork.
+// Module build scripts only declare what is specific to that module.
+subprojects {
+    apply from: gradle.ext.sharedModulesConstants
+    def configureAndroid = { project ->
+        project.android {
+            compileSdk = rootProject.ext.compileSdkVersion
+            compileOptions {
+                sourceCompatibility = JavaVersion.VERSION_17
+                targetCompatibility = JavaVersion.VERSION_17
+            }
+            defaultConfig {
+                minSdk = rootProject.ext.minSdkVersion
+                targetSdk = rootProject.ext.targetSdkVersion
+            }
+            lint {
+                lintConfig = rootProject.file('lint.xml')
+            }
+        }
+    }
+    plugins.withId('com.android.library') { configureAndroid(project) }
+    plugins.withId('com.android.application') { configureAndroid(project) }
+}

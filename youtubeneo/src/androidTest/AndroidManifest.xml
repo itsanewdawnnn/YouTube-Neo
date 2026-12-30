@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Instrumented-test manifest. The androidx.test:core 1.7.0 helper activities
+    (InstrumentationActivityInvoker) already declare android:exported="true", so
+    no local overrides are needed here.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

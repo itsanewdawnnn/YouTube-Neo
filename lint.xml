@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Project lint policy. Only checks that are intentionally non-actionable for this fork are
+    ignored here. Real code and resource warnings stay enabled.
+-->
+<lint>
+    <!-- Legacy upstream Android 5/6 checks remain in shared code; minSdk is 24. Removing the
+         branches would churn legacy playback/UI code without changing behavior. -->
+    <issue id="ObsoleteSdkInt" severity="ignore" />
+
+    <!-- layout/ and layout-* variants intentionally differ between the phone flavor and locales. -->
+    <issue id="InconsistentLayout" severity="ignore" />
+
+    <!-- Legacy list adapters deliberately refresh complete lists; changing them would risk UI
+         regressions without a measured performance problem. -->
+    <issue id="NotifyDataSetChanged" severity="ignore" />
+
+    <!-- Theme/layout backgrounds are layered for the existing dark and player surfaces. Removing
+         layers needs visual verification that is outside automated checks. -->
+    <issue id="Overdraw" severity="ignore" />
+
+    <!-- The phone UI intentionally locks portrait/fullscreen. Android 16 large-screen devices
+         ignore fixed orientation by platform policy. -->
+    <issue id="DiscouragedApi" severity="ignore" />
+    <issue id="LockedOrientationActivity" severity="ignore" />
+    <issue id="SourceLockedOrientationActivity" severity="ignore" />
+
+    <!-- Custom views reuse their declare-styleable names. -->
+    <issue id="CustomViewStyleable" severity="ignore" />
+
+    <!-- Launcher branding uses adaptive icon resources, not legacy density folders. -->
+    <issue id="IconLauncherShape" severity="ignore" />
+    <issue id="IconMissingDensityFolder" severity="ignore" />
+    <issue id="IconLocation" severity="ignore" />
+
+    <!-- Touch-only player/comment controls handle taps directly (links and scroll vs tap); they
+         are not keyboard controls. -->
+    <issue id="ClickableViewAccessibility" severity="ignore" />
+    <issue id="KeyboardInaccessibleWidget" severity="ignore" />
+
+    <!-- Required by the in-app web browser and WebView-based PoToken flow. -->
+    <issue id="SetJavaScriptEnabled" severity="ignore" />
+
+    <!-- Documented in network_security_config.xml: DIAL and HTTP proxies need cleartext to local
+         or runtime hosts; fixed public endpoints are explicitly HTTPS-only. -->
+    <issue id="InsecureBaseConfiguration" severity="ignore" />
+</lint>

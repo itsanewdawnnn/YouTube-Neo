@@ -1,0 +1,204 @@
+apply plugin: 'com.android.application'
+
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+gradle.taskGraph.whenReady { graph ->
+    if (!keystorePropertiesFile.exists() && graph.allTasks.any { task ->
+        def name = task.name.toLowerCase(Locale.ROOT)
+        name.contains("release") && (name.startsWith("assemble") || name.startsWith("bundle")
+                || name.startsWith("package") || name.startsWith("install") || name.startsWith("sign"))
+    }) {
+        throw new GradleException("keystore.properties is required for release builds")
+    }
+}
+
+android {
+    namespace = 'com.youtubeneo.app'
+    buildFeatures {
+        buildConfig = true
+    }
+
+    testOptions.unitTests.includeAndroidResources = true
+    // Non-Robolectric JVM unit tests (e.g. the neomobile update/* suite) call android.util.Log,
+    // whose android.jar stub otherwise throws "Method d/e not mocked". Return defaults so plain
+    // logic tests run; Robolectric tests are unaffected (they shadow android with real impls).
+    testOptions.unitTests.returnDefaultValues = true
+
+    defaultConfig {
+        // values linked with applicationId: searchable.searchSuggestAuthority, searchable.searchSuggestIntentData, VideoContract.CONTENT_AUTHORITY
+        applicationId = "com.youtubeneo.app"
+        versionCode = 1
+        versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
+
+        // The content of Universal apk
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    // https://stackoverflow.com/questions/37382057/android-apk-how-to-exclude-a-so-file-from-a-3rd-party-dependency-using-gradle
+    // armeabi-v7a backward compatible with arm64-v8a, x86 -> x86_64 etc
+    splits {
+        abi {
+            enable = true
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a', 'x86' // v7a main build, x86 for WSL, v8a for Pixel Tablet (no 32 bit support)
+            universalApk = true // generate an additional APK that contains all the ABIs
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile = file(keystoreProperties['storeFile'])
+                storePassword = keystoreProperties['storePassword']
+                keyAlias = keystoreProperties['keyAlias']
+                keyPassword = keystoreProperties['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // E-28: release APK size. R8 shrinks/optimises code and resources; proguard-rules.pro
+            // keeps the reflection/JS-engine entry points, and the release smoke test checks the
+            // minified x86 APK launches on the emulator.
+            shrinkResources = true
+            minifyEnabled = true
+
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.release
+            }
+        }
+    }
+
+    androidComponents {
+        onVariants(selector().all()) { variant ->
+            variant.outputs.forEach { output ->
+                def abi = output.filters.find {
+                    it.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI
+                }?.identifier
+                def arch = abi != null ? abi : "universal"
+                def version = output.versionName.get()
+                def assetVersion = version.replace("+", "-")
+                output.outputFileName.set(sprintf("YouTubeNeo-%s-%s.apk", [assetVersion, arch]))
+            }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    // Reproducible builds: no Google-signed dependency metadata block in the APK.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    lint {
+        abortOnError = true
+    }
+
+    flavorDimensions.add("default")
+
+    // NOTE: The main goal of prefixing a flavor is to group flavors' folders together
+    productFlavors {
+        neomobile {
+            // Phone/tablet build. This is the only product flavor; the project is mobile-only.
+            isDefault = true
+            // Explicit applicationId (NOT a suffix on another app id) so the
+            // package identity is YouTube Neo's own: it does not imply association with
+            // any other project nor an "official" mobile release, and carries no platform
+            // qualifier (an Android package is implicitly the app; tablets included).
+            // Renamed from the legacy app id in the 2026-06 beta — a one-time
+            // clean break (the old id does NOT upgrade in place).
+            applicationId = "com.youtubeneo.app"
+            // Fall back to the mobile flavor of dependency modules that declare one.
+            matchingFallbacks = ['mobile']
+            // Phone-port versioning. Lives in the flavor (not defaultConfig) so
+            // versionCode/versionName stay independent per release channel.
+            //
+            // versionName follows the YouTube Neo version scheme:
+            //   <major>.<minor>.<patch>[-<channel>.<n>]
+            // e.g. 1.0.0, 1.1.0-beta.1 (see YouTubeNeoVersion).
+            //
+            // versionCode MUST increase by 1 on every shipped release.
+            versionCode = 1
+            versionName = "1.0.0"
+            // Reproducible builds: override defaultConfig's System.currentTimeMillis() stamp.
+            buildConfigField "long", "TIMESTAMP", "0L"
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+
+    implementation 'androidx.annotation:annotation:' + annotationXVersion
+    implementation 'androidx.recyclerview:recyclerview:' + recyclerviewXVersion
+    implementation 'androidx.media:media:' + mediaXVersion
+    implementation 'androidx.constraintlayout:constraintlayout:' + constraintLayoutXVersion
+
+    implementation 'com.github.bumptech.glide:glide:' + glideVersion
+    implementation 'com.github.bumptech.glide:annotations:' + glideVersion
+    annotationProcessor 'com.github.bumptech.glide:compiler:' + glideVersion
+
+    implementation project(':exoplayer-library-core')
+    implementation project(':exoplayer-library-ui')
+    implementation project(':exoplayer-extension-mediasession')
+
+    testImplementation 'junit:junit:' + junitVersion
+    testImplementation 'org.robolectric:robolectric:' + robolectricVersion
+    // Real org.json for JVM unit tests: android.jar's org.json is a stub (returns defaults under
+    // returnDefaultValues), so the neomobile update/* parser tests need a working implementation.
+    testImplementation 'org.json:json:' + jsonVersion
+    androidTestImplementation 'androidx.test.ext:junit:' + testJunitVersion
+    androidTestImplementation 'androidx.test.ext:truth:' + testJunitVersion
+    androidTestImplementation 'androidx.test:runner:' + testXSupportVersion
+    androidTestImplementation 'androidx.test:rules:' + testXSupportVersion
+    androidTestImplementation 'androidx.test.espresso:espresso-core:' + espressoVersion
+
+    implementation project(':fragment-1.1.0')
+    implementation project(':common')
+    implementation project(':sharedutils')
+    implementation project(':mediaserviceinterfaces')
+    implementation project(':youtubeapi')
+    implementation project(':chatkit')
+    implementation project(':doubletapplayerview')
+
+    implementation 'io.reactivex.rxjava3:rxandroid:' + rxAndroidVersion
+    implementation 'io.reactivex.rxjava3:rxjava:' + rxJavaVersion
+
+    implementation 'net.gotev:speech:' + gotevSpeechVersion
+
+    implementation 'org.conscrypt:conscrypt-android:' + conscryptVersion
+
+    implementation 'androidx.work:work-runtime:' + workVersion
+
+    // Phone flavor (neomobile) native touch UI. AppCompat brings DrawerLayout and a touch-friendly theme.
+    neomobileImplementation 'androidx.appcompat:appcompat:' + appCompatXVersion
+    // Chrome Custom Tabs for the in-app sign-in browser.
+    neomobileImplementation 'androidx.browser:browser:' + browserXVersion
+    neomobileImplementation 'androidx.swiperefreshlayout:swiperefreshlayout:' + swiperefreshXVersion
+    // Native channel tabs: Material TabLayout for the tab strip + ViewPager2 for swipeable
+    // pages.
+    neomobileImplementation 'com.google.android.material:material:' + materialVersion
+    neomobileImplementation 'androidx.viewpager2:viewpager2:' + viewpagerXVersion
+    // okhttp on the compile classpath so the phone About screen's update check can reuse
+    // the app's shared OkHttpManager client (its doGetRequest returns okhttp3.Response).
+    neomobileImplementation 'com.squareup.okhttp3:okhttp:' + okhttpVersion
+    // Guava provides ListenableFuture, exposed in ListenableWorker's API - required on the
+    // compile classpath to subclass Worker.
+    neomobileImplementation 'com.google.guava:guava:' + guavaVersion
+}

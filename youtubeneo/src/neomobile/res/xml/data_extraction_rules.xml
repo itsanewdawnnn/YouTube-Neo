@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ (API 31+) backup rules (android:dataExtractionRules).
+     See backup_rules.xml for what each excluded path contains. Excluded from both
+     cloud backup and device-to-device transfer: the user signs in again afterwards. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="global_prefs" />
+        <exclude domain="file" path="yt_service_prefs" />
+        <exclude domain="file" path="offline" />
+        <exclude domain="external" path="offline" />
+        <exclude domain="sharedpref" path="MediaServiceCache.xml" />
+        <exclude domain="sharedpref" path="youtube_neo_device_session.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="global_prefs" />
+        <exclude domain="file" path="yt_service_prefs" />
+        <exclude domain="file" path="offline" />
+        <exclude domain="external" path="offline" />
+        <exclude domain="sharedpref" path="MediaServiceCache.xml" />
+        <exclude domain="sharedpref" path="youtube_neo_device_session.xml" />
+    </device-transfer>
+</data-extraction-rules>

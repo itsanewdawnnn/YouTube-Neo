@@ -1,0 +1,29 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'com.eclipsesource.v8'
+    testOptions.unitTests.includeAndroidResources = true
+
+    defaultConfig {
+        versionCode = 11
+        versionName = "6.2.1"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    androidTestImplementation project(':j2v8')
+    androidTestImplementation 'junit:junit:' + junitVersion
+    androidTestImplementation 'org.mockito:mockito-android:' + mockitoVersion
+    androidTestImplementation 'androidx.annotation:annotation:' + annotationXVersion
+    androidTestImplementation 'androidx.test:runner:' + testXSupportVersion
+    androidTestImplementation 'androidx.test:rules:' + testXSupportVersion
+}

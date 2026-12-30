@@ -1,0 +1,8 @@
+# Force LF line endings for all text files (Windows + Linux)
+* text=auto eol=lf
+
+# Encrypted secrets and keystore are binary; never transform
+*.enc binary
+*.age binary
+*.jks binary
+*.keystore binary

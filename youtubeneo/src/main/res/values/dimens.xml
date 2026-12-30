@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Horizontal padding that frames captions. Overridden on phones by neomobile. -->
+    <dimen name="subtitle_horizontal_padding">150sp</dimen>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppUpdateChecker -->
+    <!-- 											version_number ↓        ↓ app_name -->
+    <string name="app_update_new_version">There is a new version (%1$s) of %2$s available!</string>
+    <string name="upgrade">Upgrade</string>
+    <string name="cancel">Cancel</string>
+    <string name="pref_check_updates_title">Check for updates</string>
+    <string name="pref_min_interval_title">Minimum update frequency</string>
+    <string name="pref_min_interval_summary">Minimum time between update checks, in minutes</string>
+    <string name="no_external_storage_error">Couldn\'t install the update because external storage is not available.</string>
+    <string name="cant_download_msg">Couldn\'t download the update. Check your connection, then try again.</string>
+    <string name="download_no_internet">No internet connection. Check Wi-Fi or mobile data, then try again.</string>
+    <string name="download_starting">Starting download: %1$s</string>
+</resources>
