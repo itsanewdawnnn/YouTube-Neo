@@ -37,7 +37,7 @@ jobs:
         run: |
           # Tolerate both 'matchingFallbacks [...]' and 'matchingFallbacks = [...]'
           # (youtubeneo/build.gradle uses the '=' assignment form).
-          grep -E 'applicationId\s+"com\.youtubeneo\.app"' youtubeneo/build.gradle
+          grep -E 'applicationId\s*=?\s*"com\.youtubeneo\.app"' youtubeneo/build.gradle
           grep -E "matchingFallbacks\s*=?\s*\['mobile'\]" youtubeneo/build.gradle
           echo "OK: neomobile flavor present with com.youtubeneo.app id and mobile fallback"
 

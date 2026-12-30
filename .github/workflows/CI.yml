@@ -27,7 +27,7 @@ jobs:
       - name: Read YouTube Neo version
         id: get_version
         run: |
-          VERSION_NAME=$(awk '/neomobile \{/{f=1} f && /versionName "/{gsub(/.*versionName "/,""); gsub(/".*/,""); print; exit}' youtubeneo/build.gradle)
+          VERSION_NAME=$(sed -n '/^[[:space:]]*neomobile[[:space:]]*{/,/^[[:space:]]*}/s/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' youtubeneo/build.gradle | head -n 1)
           test -n "$VERSION_NAME"
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_OUTPUT"
 
