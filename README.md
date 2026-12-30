@@ -25,7 +25,7 @@ Read the [Privacy Policy](PRIVACY.md) for details on data handling.
 
 ## Build
 
-YouTube Neo builds with JDK 17, Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.5.0, compile SDK 37, and target SDK 36. From the repository root, run `./gradlew :youtubeneo:assembleNeomobileDebug`. Dependency versions and SDK levels are listed in `SharedModules/constants.gradle`
+YouTube Neo builds with JDK 17, Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.5.0, compile SDK 37, and target SDK 36.
 
 ## Downloads
 
