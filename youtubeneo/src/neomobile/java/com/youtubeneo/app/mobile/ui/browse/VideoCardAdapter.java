@@ -88,6 +88,11 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
         }
     }
 
+    /** Channel result cards span every column of a search grid. */
+    public boolean isChannelCardViewType(int viewType) {
+        return viewType == VIEW_CHANNEL_CARD;
+    }
+
     public void setListMode(boolean listMode) {
         if (mListMode == listMode) {
             return;

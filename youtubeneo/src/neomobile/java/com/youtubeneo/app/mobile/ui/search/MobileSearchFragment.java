@@ -66,6 +66,7 @@ public class MobileSearchFragment extends Fragment implements SearchView {
     private TextView mEmptyMessage;
     private View mFilterButton;
     private VideoCardAdapter mResultsAdapter;
+    private int mGridSpan;
     private TagAdapter mTagsAdapter;
     private MediaServiceSearchTagProvider mTagsProvider;
     private final Map<Integer, List<Video>> mGroups = new LinkedHashMap<>();
@@ -114,10 +115,21 @@ public class MobileSearchFragment extends Fragment implements SearchView {
         mVoiceButton.setOnClickListener(v -> startVoiceRecognition());
         updateClearButton(0);
 
-        int span = getResources().getInteger(R.integer.mobile_feed_span);
-        int cardWidth = getResources().getDisplayMetrics().widthPixels / span;
+        mGridSpan = getResources().getInteger(R.integer.mobile_feed_span);
+        int cardWidth = getResources().getDisplayMetrics().widthPixels / mGridSpan;
         mResultsAdapter = new VideoCardAdapter(cardWidth, mVideoClick, mVideoLongClick);
-        mResultsList.setLayoutManager(new GridLayoutManager(getContext(), span));
+        GridLayoutManager layoutManager = new GridLayoutManager(getContext(), mGridSpan);
+        layoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int position) {
+                if (mResultsAdapter != null
+                        && mResultsAdapter.isChannelCardViewType(mResultsAdapter.getItemViewType(position))) {
+                    return mGridSpan;
+                }
+                return 1;
+            }
+        });
+        mResultsList.setLayoutManager(layoutManager);
         mResultsList.setAdapter(mResultsAdapter);
         mResultsList.addOnScrollListener(mScrollListener);
 
@@ -446,12 +458,12 @@ public class MobileSearchFragment extends Fragment implements SearchView {
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        int span = getResources().getInteger(R.integer.mobile_feed_span);
+        mGridSpan = getResources().getInteger(R.integer.mobile_feed_span);
         if (mResultsList != null && mResultsList.getLayoutManager() instanceof GridLayoutManager) {
-            ((GridLayoutManager) mResultsList.getLayoutManager()).setSpanCount(span);
+            ((GridLayoutManager) mResultsList.getLayoutManager()).setSpanCount(mGridSpan);
         }
         if (mResultsAdapter != null) {
-            mResultsAdapter.setCardWidth(getResources().getDisplayMetrics().widthPixels / span);
+            mResultsAdapter.setCardWidth(getResources().getDisplayMetrics().widthPixels / mGridSpan);
         }
     }
 
