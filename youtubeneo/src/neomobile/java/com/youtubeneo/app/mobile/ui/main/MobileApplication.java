@@ -17,7 +17,6 @@ import com.youtubeneo.app.common.app.views.ViewManager;
 import com.youtubeneo.app.common.app.models.playback.controllers.HQDialogController;
 import com.youtubeneo.app.common.app.models.playback.manager.PlayerConstants;
 import com.youtubeneo.app.common.app.presenters.BrowsePresenter;
-import com.youtubeneo.app.common.app.presenters.YTSignInPresenter;
 import com.youtubeneo.app.common.app.presenters.RetainedPlaybackState;
 import com.youtubeneo.app.common.app.presenters.settings.GeneralSettingsPresenter;
 import com.youtubeneo.app.common.prefs.AppPrefs;
@@ -40,7 +39,6 @@ import com.youtubeneo.app.mobile.ui.prefs.MobileNotificationPrefs;
 import com.youtubeneo.app.mobile.ui.prefs.MobileThemePrefs;
 import com.youtubeneo.app.mobile.ui.search.MobileSearchActivity;
 import com.youtubeneo.app.mobile.ui.signin.MobileSignInActivity;
-import com.youtubeneo.app.mobile.ui.signin.SignInReturnController;
 import com.youtubeneo.app.main.MainApplication;
 import com.youtubeneo.sharedutils.prefs.GlobalPreferences;
 import com.youtubeneo.app.main.SplashActivity;
@@ -86,12 +84,6 @@ public class MobileApplication extends MainApplication {
         // Phone: Home shows curated shelves (channels, events, playlists/mixes) instead of plain
         // individual-video rows when curated shelves are present.
         BrowsePresenter.sHomeFeedFilter = HomeFeedPolicy::filter;
-        // Phone: bring the app back when device-code sign-in completes while the sign-in screen is
-        // no longer attached (user left it for the browser / background completion). Pass the
-        // real foreground state so a completion while the app is already visible does not post a
-        // redundant "Tap to return" notification.
-        YTSignInPresenter.sReturnToAppHook =
-                () -> SignInReturnController.returnToApp(this, isAppForeground());
         // Phone: let the track selector pick the best decodable audio stream (non-DRC, stereo,
         // highest bitrate, same language) instead of a codec-locked preset (AC3 5.1 / AAC only).
         // Save crashes locally for the opt-in crash reports. Installed BEFORE super.onCreate() so
@@ -100,10 +92,8 @@ public class MobileApplication extends MainApplication {
         StatsReporter.installCrashHandler(this);
         super.onCreate();
 
-        // Resume a device-code sign-in that was in progress when the process was killed, so the
-        // user's approval in the browser still completes and returns to the app.
+        // Initialize preferences (accounts, tokens) at process start.
         GlobalPreferences.instance(this);
-        YTSignInPresenter.instance(this).resumePendingSignInIfNeeded();
 
         // Opt-in anonymous usage heartbeat: at most once a day, whenever any screen starts.
         // No-op unless the user opted in (see StatsReporter).

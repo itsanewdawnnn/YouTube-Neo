@@ -2,6 +2,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Terjemahan Indonesia untuk string khusus ponsel (neomobile). -->
     <string name="mobile_signin_opening">Membuka proses masuk Google…</string>
+    <string name="mobile_signin_continue">Lanjutkan di Google untuk memilih akun Anda</string>
+    <string name="mobile_signin_signing_in">Sedang masuk…</string>
+    <string name="mobile_signin_error_config">Masuk dengan Google belum dikonfigurasi untuk versi aplikasi ini. Silakan perbarui aplikasi.</string>
     <string name="mobile_signin_error_title">Gagal masuk</string>
     <string name="mobile_signin_error_generic">Tidak dapat menyelesaikan proses masuk. Silakan coba lagi.</string>
     <string name="mobile_signin_retry">Coba masuk lagi</string>

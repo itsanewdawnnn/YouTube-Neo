@@ -16,6 +16,10 @@ public class YouTubeAccount implements Account {
     private boolean mHasChannel;
     private String mPageIdToken;
     private String mChannelName;
+    /** Access token from Google Play Services AuthorizationClient (new plug-and-play sign-in). */
+    private String mAccessToken;
+    /** Absolute expiry time of mAccessToken, in milliseconds since epoch. */
+    private long mAccessTokenExpiresAtMs;
 
     public static YouTubeAccount from(AccountInt accountInt) {
         YouTubeAccount account = new YouTubeAccount();
@@ -50,10 +54,12 @@ public class YouTubeAccount implements Account {
         account.mHasChannel = Helpers.parseBoolean(split, 6, true);
         account.mPageIdToken = Helpers.parseStr(split, 7);
         account.mChannelName = Helpers.parseStr(split, 8);
+        account.mAccessToken = Helpers.parseStr(split, 9);
+        account.mAccessTokenExpiresAtMs = Helpers.parseLong(split, 10, 0);
 
         account.mImageUrl = YouTubeHelper.avatarBlockFix(account.mImageUrl);
 
-        if (account.mRefreshToken == null) { // the account is broken
+        if (account.mRefreshToken == null && account.mAccessToken == null) { // the account is broken
             return null;
         }
 
@@ -72,7 +78,7 @@ public class YouTubeAccount implements Account {
     @NonNull
     @Override
     public String toString() {
-        return Helpers.mergeData(mId, mName, mImageUrl, mIsSelected, mRefreshToken, mEmail, mHasChannel, mPageIdToken, mChannelName);
+        return Helpers.mergeData(mId, mName, mImageUrl, mIsSelected, mRefreshToken, mEmail, mHasChannel, mPageIdToken, mChannelName, mAccessToken, mAccessTokenExpiresAtMs);
     }
 
     @Override
@@ -114,7 +120,19 @@ public class YouTubeAccount implements Account {
             String name = account.getName();
             String email = account.getEmail();
             String channel = account.getChannelName();
-            boolean tokenEquals = Helpers.equals(token, getRefreshToken());
+            // Google-authorization sessions have no refresh token; compare their access tokens
+            // (and the page id below) so different Google accounts never collapse into one.
+            boolean tokenEquals;
+            if (getRefreshToken() != null || token != null) {
+                tokenEquals = Helpers.equals(token, getRefreshToken());
+            } else if (getAccessToken() != null && account.getAccessToken() != null) {
+                // Two Google-authorization sessions: tokens identify the Google account (the page
+                // id below separates brand channels of the same Google account).
+                return Helpers.equals(account.getAccessToken(), getAccessToken())
+                        && Helpers.equals(pageId, getPageIdToken());
+            } else {
+                tokenEquals = true;
+            }
             boolean pageIdEquals = Helpers.equals(pageId, getPageIdToken());
             boolean nameEquals = Helpers.equals(name, getName());
             boolean emailEquals = email == null || getEmail() == null || Helpers.equals(email, getEmail());
@@ -136,6 +154,31 @@ public class YouTubeAccount implements Account {
     public void setRefreshToken(String token) {
         mRefreshToken = token;
     }
+
+    /** True when this account signs in with a Google Play Services access token. */
+    public boolean isGoogleAuthorizationAccount() {
+        return mAccessToken != null;
+    }
+
+    public String getAccessToken() {
+        return mAccessToken;
+    }
+
+    public long getAccessTokenExpiresAtMs() {
+        return mAccessTokenExpiresAtMs;
+    }
+
+    public void setAccessToken(String accessToken, long expiresAtMs) {
+        mAccessToken = accessToken;
+        mAccessTokenExpiresAtMs = expiresAtMs;
+    }
+
+    /** True when the stored access token still has more than the refresh margin left. */
+    public boolean hasFreshAccessToken(long nowMs) {
+        return mAccessToken != null && mAccessTokenExpiresAtMs - nowMs > ACCESS_TOKEN_REFRESH_MARGIN_MS;
+    }
+
+    private static final long ACCESS_TOKEN_REFRESH_MARGIN_MS = 5L * 60L * 1_000L;
 
     public void setSelected(boolean selected) {
         mIsSelected = selected;
@@ -166,6 +209,10 @@ public class YouTubeAccount implements Account {
 
         if (mRefreshToken == null) {
             mRefreshToken = originAccount.getRefreshToken();
+        }
+        if (mAccessToken == null) {
+            mAccessToken = originAccount.getAccessToken();
+            mAccessTokenExpiresAtMs = originAccount.getAccessTokenExpiresAtMs();
         }
         if (mPageIdToken == null) {
             mPageIdToken = originAccount.getPageIdToken();

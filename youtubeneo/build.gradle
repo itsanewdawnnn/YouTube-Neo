@@ -190,6 +190,8 @@ dependencies {
     neomobileImplementation 'androidx.appcompat:appcompat:' + appCompatXVersion
     // Chrome Custom Tabs for the in-app sign-in browser.
     neomobileImplementation 'androidx.browser:browser:' + browserXVersion
+    // Google Play Services authorization (AuthorizationClient) for plug-and-play Google sign-in.
+    neomobileImplementation 'com.google.android.gms:play-services-auth:' + playServicesAuthVersion
     neomobileImplementation 'androidx.swiperefreshlayout:swiperefreshlayout:' + swiperefreshXVersion
     // Native channel tabs: Material TabLayout for the tab strip + ViewPager2 for swipeable
     // pages.

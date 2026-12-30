@@ -227,6 +227,98 @@ public class YouTubeAccountManager {
     }
 
     /**
+     * Completes sign-in with a short-lived access token from Google Play Services
+     * AuthorizationClient. Fetches the Google account's YouTube channels with that token,
+     * stores them (access token + expiry included) and selects the authorized account.
+     */
+    public synchronized void signInWithAccessToken(String accessToken, long expiresAtMs) {
+        if (accessToken == null || accessToken.isEmpty()) {
+            throw new IllegalArgumentException("Missing Google access token");
+        }
+        init();
+        Account previousAccount = getSelectedAccount();
+        mSignInService.beginAuthorizationSignIn(accessToken, expiresAtMs);
+
+        List<AccountInt> accountsInt;
+        try {
+            accountsInt = loadAccountsWithAuthorizationHeader();
+        } catch (RuntimeException e) {
+            if (previousAccount != null) {
+                ((YouTubeAccount) previousAccount).setSelected(true);
+            }
+            mSignInService.invalidateCache();
+            throw e;
+        }
+
+        List<YouTubeAccount> newAccounts = new java.util.ArrayList<>();
+        boolean anySelected = false;
+        for (AccountInt accountInt : accountsInt) {
+            YouTubeAccount account = YouTubeAccount.from(accountInt);
+            account.setAccessToken(accessToken, expiresAtMs);
+            anySelected |= account.isSelected();
+            newAccounts.add(account);
+        }
+        if (!anySelected && !newAccounts.isEmpty()) {
+            newAccounts.get(0).setSelected(true);
+        }
+        for (Account account : mAccounts) {
+            ((YouTubeAccount) account).setSelected(false);
+        }
+        for (YouTubeAccount account : newAccounts) {
+            addAccount(account);
+        }
+
+        fixSelectedAccount();
+        persistAccounts();
+        onAccountChanged(previousAccount);
+        mStorageSynced = true;
+        mSignInService.invalidateCache();
+        mSignInService.checkAuth();
+    }
+
+    @NonNull
+    private List<AccountInt> loadAccountsWithAuthorizationHeader() {
+        IllegalStateException lastError = null;
+
+        for (int i = 0; i < ACCOUNTS_ATTEMPTS; i++) {
+            if (i > 0) {
+                try {
+                    Thread.sleep(ACCOUNTS_ATTEMPT_INTERVAL_MS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(ACCOUNTS_LOAD_FAILED, e);
+                }
+            }
+
+            try {
+                List<AccountInt> accounts = getAuthService().getAccounts();
+                if (accounts != null && !accounts.isEmpty()) {
+                    return accounts;
+                }
+                Log.e(TAG, "Account list is empty, attempt %s", i + 1);
+            } catch (IllegalStateException e) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new IllegalStateException(ACCOUNTS_LOAD_FAILED, e);
+                }
+                Log.e(TAG, "Account list failed, attempt %s: %s", i + 1, e.getMessage());
+                lastError = e;
+            }
+        }
+
+        throw new IllegalStateException(ACCOUNTS_LOAD_FAILED, lastError);
+    }
+
+    /** Persists a refreshed access token for the selected Google-authorization account. */
+    public synchronized void updateSelectedAccessToken(String accessToken, long expiresAtMs) {
+        init();
+        Account selected = getSelectedAccount();
+        if (selected instanceof YouTubeAccount) {
+            ((YouTubeAccount) selected).setAccessToken(accessToken, expiresAtMs);
+            persistAccounts();
+        }
+    }
+
+    /**
      * Accounts behind the selected (initial) account's token. Never returns an empty list.
      */
     @NonNull

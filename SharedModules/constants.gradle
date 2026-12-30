@@ -26,6 +26,7 @@ project.ext {
     flexboxVersion = '3.0.0'
     swiperefreshXVersion = '1.2.0'
     browserXVersion = '1.10.0'
+    playServicesAuthVersion = '22.0.0'
     webkitVersion = '1.18.0'
     workVersion = '2.12.0'
     guavaVersion = '33.8.0-android'

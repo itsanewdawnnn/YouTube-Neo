@@ -37,12 +37,12 @@ import com.youtubeneo.app.mobile.ui.account.MobileProfileActivity;
 import com.youtubeneo.app.mobile.ui.base.MobileActivity;
 import com.youtubeneo.app.mobile.ui.prefs.MobileNotificationPrefs;
 import com.youtubeneo.app.mobile.ui.signin.SignInAutoStartPolicy;
-import com.youtubeneo.app.mobile.ui.signin.SignInReturnController;
 import com.youtubeneo.app.mobile.ui.you.YouTabFragment;
 import com.youtubeneo.app.mobile.update.LaunchUpdateNotices;
 import com.youtubeneo.app.R;
-import com.youtubeneo.youtubeapi.auth.V2.DeviceCodeSessionStore;
 import com.youtubeneo.youtubeapi.service.YouTubeServiceManager;
+import com.youtubeneo.youtubeapi.service.YouTubeSignInService;
+import com.youtubeneo.sharedutils.rx.RxHelper;
 
 public class MobileBrowseActivity extends MobileActivity {
     private static final int REQ_POST_NOTIFICATIONS = 1001;
@@ -278,11 +278,10 @@ public class MobileBrowseActivity extends MobileActivity {
      * the sign-in button before using the app. Returns true when sign-in was started.
      */
     private boolean maybeAutoStartSignIn() {
-        boolean pending = DeviceCodeSessionStore.hasValidSession(System.currentTimeMillis());
         android.content.SharedPreferences prefs =
                 getSharedPreferences(SIGN_IN_PREFS, MODE_PRIVATE);
         boolean attempted = prefs.getBoolean(KEY_SIGN_IN_AUTO_STARTED, false);
-        if (!SignInAutoStartPolicy.shouldAutoStart(isSignedIn(), attempted, pending)) {
+        if (!SignInAutoStartPolicy.shouldAutoStart(isSignedIn(), attempted, false)) {
             return false;
         }
         prefs.edit().putBoolean(KEY_SIGN_IN_AUTO_STARTED, true).apply();
@@ -647,8 +646,8 @@ public class MobileBrowseActivity extends MobileActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        SignInReturnController.clear(this);
         refreshAccountIcon();
+        scheduleGoogleTokenRefresh();
         // The theme was changed on the Settings screen that sat on top of us.
         if (MobileSettingsRows.consumeThemeChanged()) {
             recreate();
@@ -688,8 +687,49 @@ public class MobileBrowseActivity extends MobileActivity {
         }
     }
 
+    private static final long GOOGLE_TOKEN_REFRESH_CHECK_MS = 15L * 60L * 1_000L;
+    private final android.os.Handler mTokenRefreshHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable mTokenRefreshCheck = new Runnable() {
+        @Override
+        public void run() {
+            refreshGoogleTokenIfNeeded();
+            mTokenRefreshHandler.postDelayed(this, GOOGLE_TOKEN_REFRESH_CHECK_MS);
+        }
+    };
+
+    /**
+     * Google authorization access tokens last about an hour. While the app is in front, renew the
+     * token silently (no UI) shortly before it expires so requests keep working without asking
+     * the user to sign in again. If Google needs consent, the next 401/sign-in action handles it.
+     */
+    private void scheduleGoogleTokenRefresh() {
+        mTokenRefreshHandler.removeCallbacks(mTokenRefreshCheck);
+        mTokenRefreshHandler.post(mTokenRefreshCheck);
+    }
+
+    private void refreshGoogleTokenIfNeeded() {
+        final YouTubeSignInService signInService = YouTubeSignInService.instance();
+        if (!signInService.needsAuthorization()) {
+            return;
+        }
+        RxHelper.runAsync(() -> {
+            if (!signInService.needsAuthorization()) {
+                return;
+            }
+            signInService.refreshAccessTokenSilently();
+        });
+    }
+
+    @Override
+    protected void onPause() {
+        mTokenRefreshHandler.removeCallbacks(mTokenRefreshCheck);
+        super.onPause();
+    }
+
     @Override
     protected void onDestroy() {
+        mTokenRefreshHandler.removeCallbacksAndMessages(null);
         MediaServiceManager.instance().removeAccountListener(mAccountListener);
         // Do not leave a request behind if the shell itself is closing.
         if (isFinishing()) {

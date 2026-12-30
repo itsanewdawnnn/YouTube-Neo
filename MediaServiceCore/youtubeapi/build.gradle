@@ -78,6 +78,9 @@ dependencies {
 
     implementation 'androidx.annotation:annotation:' + annotationXVersion
 
+    // Google Play Services authorization (AuthorizationClient) for plug-and-play Google sign-in.
+    implementation 'com.google.android.gms:play-services-auth:' + playServicesAuthVersion
+
     implementation project(':j2v8')
 
     implementation 'androidx.core:core-ktx:' + kotlinCoreXVersion

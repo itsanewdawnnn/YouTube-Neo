@@ -8,6 +8,7 @@ import com.youtubeneo.sharedutils.helpers.Helpers;
 import com.youtubeneo.sharedutils.mylogger.Log;
 import com.youtubeneo.sharedutils.prefs.GlobalPreferences;
 import com.youtubeneo.youtubeapi.auth.V2.AuthService;
+import com.youtubeneo.youtubeapi.auth.V2.GoogleAuthorizationService;
 import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
 import com.youtubeneo.googlecommon.common.models.auth.AuthHeader;
 import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper;
@@ -18,6 +19,7 @@ import io.reactivex.rxjava3.core.Observable;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class YouTubeSignInService implements SignInService {
     private static final String TAG = YouTubeSignInService.class.getSimpleName();
@@ -26,6 +28,7 @@ public class YouTubeSignInService implements SignInService {
     private volatile AuthHeader mAuthHeader;
     private long mLastUnauthorizedRefreshMs;
     private String mLastUnauthorizedRejectedHeader;
+    private final AtomicBoolean mSilentRefreshInFlight = new AtomicBoolean(false);
 
     private YouTubeSignInService() {
         mAccountManager = YouTubeAccountManager.instance(this);
@@ -54,6 +57,21 @@ public class YouTubeSignInService implements SignInService {
         return mAccountManager.signInObserve();
     }
 
+    /**
+     * Completes sign-in with a short-lived access token returned by Google Play Services
+     * AuthorizationClient. Loads the Google account's YouTube channels and stores the session.
+     */
+    public void signInWithAccessToken(String accessToken, long expiresAtMs) {
+        mAccountManager.signInWithAccessToken(accessToken, expiresAtMs);
+    }
+
+    /** Uses the freshly returned access token for the account-list request during sign-in. */
+    public synchronized void beginAuthorizationSignIn(String accessToken, long expiresAtMs) {
+        long nowMs = System.currentTimeMillis();
+        mAuthHeader = new AuthHeader("Bearer " + accessToken, nowMs, expiresAtMs);
+        syncWithRetrofit();
+    }
+
     public void checkAuth() {
         updateAuthHeadersIfNeeded();
     }
@@ -73,7 +91,18 @@ public class YouTubeSignInService implements SignInService {
 
     private void updateAuthHeaders(boolean forceRefresh) {
         Account account = mAccountManager.getSelectedAccount();
-        String refreshToken = account != null ? ((YouTubeAccount) account).getRefreshToken() : null;
+        YouTubeAccount googleAccount = account instanceof YouTubeAccount ? (YouTubeAccount) account : null;
+
+        // New plug-and-play Google sign-in (AuthorizationClient): the account has a short-lived
+        // Google access token instead of a refresh token. Rebuild its header and ask Google for a
+        // new token silently when it gets old (off the main thread only, to avoid deadlock).
+        if (googleAccount != null && googleAccount.getRefreshToken() == null
+                && googleAccount.isGoogleAuthorizationAccount()) {
+            updateAuthorizationAccountHeaders(googleAccount, forceRefresh);
+            return;
+        }
+
+        String refreshToken = googleAccount != null ? googleAccount.getRefreshToken() : null;
 
         // Reuse a fresh access token kept from the previous process (encrypted at rest) to avoid
         // a mandatory network refresh at startup, so a signed-in session also works offline.
@@ -115,6 +144,103 @@ public class YouTubeSignInService implements SignInService {
                 Log.e(TAG, "Account sync failed: %s", e.getMessage());
             }
         }
+    }
+
+    private void updateAuthorizationAccountHeaders(YouTubeAccount account, boolean forceRefresh) {
+        long nowMs = System.currentTimeMillis();
+        mAuthHeader = forceRefresh ? null : authHeaderFromStoredToken(account, nowMs);
+        boolean refreshed = false;
+        if (mAuthHeader == null) {
+            String token = GoogleAuthorizationService.requestAccessTokenSilently(
+                    GlobalPreferences.context(), 30L);
+            if (token != null && !token.isEmpty()) {
+                long expiresAtMs = nowMs + GoogleAuthorizationService.ACCESS_TOKEN_LIFETIME_MS;
+                account.setAccessToken(token, expiresAtMs);
+                mAccountManager.updateSelectedAccessToken(token, expiresAtMs);
+                mAuthHeader = new AuthHeader("Bearer " + token, nowMs, expiresAtMs);
+                refreshed = true;
+            }
+        }
+
+        syncWithRetrofit();
+        if (mAuthHeader != null && !forceRefresh && !refreshed) {
+            try {
+                mAccountManager.syncStorage();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Account sync failed: %s", e.getMessage());
+            }
+        }
+    }
+
+    @Nullable
+    private static AuthHeader authHeaderFromStoredToken(YouTubeAccount account, long nowMs) {
+        String token = account.getAccessToken();
+        long expiresAtMs = account.getAccessTokenExpiresAtMs();
+        if (token == null || token.isEmpty() || expiresAtMs <= nowMs) {
+            return null;
+        }
+        return new AuthHeader("Bearer " + token, nowMs, expiresAtMs);
+    }
+
+    /** True when a signed-in account needs Google consent/refresh before more requests. */
+    public boolean needsAuthorization() {
+        Account account = mAccountManager.getSelectedAccount();
+        if (!(account instanceof YouTubeAccount)) {
+            return false;
+        }
+        YouTubeAccount googleAccount = (YouTubeAccount) account;
+        if (googleAccount.getRefreshToken() != null || !googleAccount.isGoogleAuthorizationAccount()) {
+            return false;
+        }
+        return !googleAccount.hasFreshAccessToken(System.currentTimeMillis());
+    }
+
+    /**
+     * Asks Google for a fresh access token without showing UI, then stores it for the selected
+     * account. Runs safely off the main thread; returns false when the consent UI is needed.
+     */
+    public synchronized boolean refreshAccessTokenSilently() {
+        Account account = mAccountManager.getSelectedAccount();
+        if (!(account instanceof YouTubeAccount)) {
+            return false;
+        }
+        YouTubeAccount googleAccount = (YouTubeAccount) account;
+        if (googleAccount.getRefreshToken() != null || !googleAccount.isGoogleAuthorizationAccount()) {
+            return false;
+        }
+        if (!mSilentRefreshInFlight.compareAndSet(false, true)) {
+            return false;
+        }
+        try {
+            long nowMs = System.currentTimeMillis();
+            String token = GoogleAuthorizationService.requestAccessTokenSilently(
+                    GlobalPreferences.context(), 30L);
+            if (token == null || token.isEmpty()) {
+                return false;
+            }
+            long expiresAtMs = nowMs + GoogleAuthorizationService.ACCESS_TOKEN_LIFETIME_MS;
+            googleAccount.setAccessToken(token, expiresAtMs);
+            mAccountManager.updateSelectedAccessToken(token, expiresAtMs);
+            mAuthHeader = new AuthHeader("Bearer " + token, nowMs, expiresAtMs);
+            syncWithRetrofit();
+            return true;
+        } finally {
+            mSilentRefreshInFlight.set(false);
+        }
+    }
+
+    /** Stores an access token returned by Google Play Services for the selected account. */
+    public synchronized void applyAccessToken(@Nullable String accessToken, long expiresAtMs) {
+        Account account = mAccountManager.getSelectedAccount();
+        if (!(account instanceof YouTubeAccount) || accessToken == null || accessToken.isEmpty()) {
+            return;
+        }
+        long nowMs = System.currentTimeMillis();
+        YouTubeAccount googleAccount = (YouTubeAccount) account;
+        googleAccount.setAccessToken(accessToken, expiresAtMs);
+        mAccountManager.updateSelectedAccessToken(accessToken, expiresAtMs);
+        mAuthHeader = new AuthHeader("Bearer " + accessToken, nowMs, expiresAtMs);
+        syncWithRetrofit();
     }
 
     @Override

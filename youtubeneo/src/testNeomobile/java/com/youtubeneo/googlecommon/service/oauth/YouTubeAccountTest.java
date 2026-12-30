@@ -84,6 +84,49 @@ public class YouTubeAccountTest {
         assertEquals(7, restored.getId());
     }
 
+    @Test
+    public void persistedGoogleAuthorizationAccountRoundTripKeepsAccessToken() throws Exception {
+        YouTubeAccount source = YouTubeAccount.fromToken(null);
+        source.setAccessToken("access-token", 123456789L);
+        set(source, "mName", "Alice");
+        set(source, "mEmail", "alice@example.com");
+
+        YouTubeAccount restored = YouTubeAccount.from(source.toString());
+
+        assertEquals("access-token", restored.getAccessToken());
+        assertEquals(123456789L, restored.getAccessTokenExpiresAtMs());
+        assertNull(restored.getRefreshToken());
+        assertEquals("Alice", restored.getName());
+        assertEquals("alice@example.com", restored.getEmail());
+        assertEquals(true, restored.isGoogleAuthorizationAccount());
+    }
+
+    @Test
+    public void googleAuthorizationAccountsCompareByTokenAndPageId() throws Exception {
+        YouTubeAccount first = YouTubeAccount.fromToken(null);
+        first.setAccessToken("token-a", 1000L);
+        set(first, "mName", "A");
+        YouTubeAccount second = YouTubeAccount.fromToken(null);
+        second.setAccessToken("token-b", 1000L);
+        set(second, "mName", "A");
+
+        org.junit.Assert.assertNotEquals(first, second);
+
+        YouTubeAccount same = YouTubeAccount.fromToken(null);
+        same.setAccessToken("token-a", 1000L);
+        set(same, "mName", "A");
+        assertEquals(first, same);
+    }
+
+    @Test
+    public void freshAccessTokenHonorsRefreshMargin() throws Exception {
+        YouTubeAccount account = YouTubeAccount.fromToken(null);
+        account.setAccessToken("token", 1_000_000L);
+
+        assertEquals(true, account.hasFreshAccessToken(100_000L));
+        assertEquals(false, account.hasFreshAccessToken(800_000L));
+    }
+
     private static void set(Object target, String name, Object value) throws Exception {
         Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
