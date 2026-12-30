@@ -34,8 +34,17 @@ jobs:
       - name: Grant Gradle permissions
         run: chmod +x gradlew
 
+      # Maven Central intermittently answers 429 (Too Many Requests) to shared runner IPs for
+      # large artifacts. Retry the whole Gradle command a few times; a real failure still
+      # fails the job after the last attempt.
       - name: Lint neomobile with Gradle
-        run: ./gradlew :youtubeneo:lintNeomobileDebug --no-daemon
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew :youtubeneo:lintNeomobileDebug --no-daemon && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle attempt $attempt failed; retrying in $((attempt * 20))s"
+            sleep $((attempt * 20))
+          done
 
       - name: Upload Lint Report
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -46,10 +55,22 @@ jobs:
           if-no-files-found: warn
 
       - name: Run neomobile unit tests
-        run: ./gradlew :youtubeneo:testNeomobileDebugUnitTest :common:testNeomobileDebugUnitTest --no-daemon
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew :youtubeneo:testNeomobileDebugUnitTest :common:testNeomobileDebugUnitTest --no-daemon && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle attempt $attempt failed; retrying in $((attempt * 20))s"
+            sleep $((attempt * 20))
+          done
 
       - name: Build neomobile debug APKs
-        run: ./gradlew :youtubeneo:assembleNeomobileDebug --no-daemon
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew :youtubeneo:assembleNeomobileDebug --no-daemon && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle attempt $attempt failed; retrying in $((attempt * 20))s"
+            sleep $((attempt * 20))
+          done
 
       - name: Upload ARM64 APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

@@ -60,7 +60,13 @@ jobs:
       - name: Build neomobile debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :youtubeneo:assembleNeomobileDebug --no-daemon
+          # Retry transient Maven Central 429 (Too Many Requests) responses on shared runner IPs.
+          for attempt in 1 2 3; do
+            ./gradlew :youtubeneo:assembleNeomobileDebug --no-daemon && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle attempt $attempt failed; retrying in $((attempt * 20))s"
+            sleep $((attempt * 20))
+          done
 
       - name: Upload debug APK
         if: success()
