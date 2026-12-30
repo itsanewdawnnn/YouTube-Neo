@@ -41,6 +41,14 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
     public static final int STYLE_SHORT = 1;
     /** Playlist card: stacked-thumbnail look plus a video-count badge. */
     public static final int STYLE_PLAYLIST = 2;
+    public static final int STYLE_CHANNEL = 3;
+
+    private static final int VIEW_VIDEO_CARD = 0;
+    private static final int VIEW_SHORT_CARD = 1;
+    private static final int VIEW_PLAYLIST_CARD = 2;
+    private static final int VIEW_VIDEO_LIST = 4;
+    private static final int VIEW_PLAYLIST_LIST = 5;
+    private static final int VIEW_CHANNEL_CARD = 6;
 
     private int mCardWidth;
     private final OnVideoAction mClick;
@@ -48,6 +56,7 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
     private final List<Video> mVideos = new ArrayList<>();
     private boolean mAdaptiveStyles;
     private boolean mVerticalShorts;
+    private boolean mListMode;
 
     public VideoCardAdapter(int cardWidth, OnVideoAction click, OnVideoAction longClick) {
         mCardWidth = cardWidth;
@@ -79,6 +88,14 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
         }
     }
 
+    public void setListMode(boolean listMode) {
+        if (mListMode == listMode) {
+            return;
+        }
+        mListMode = listMode;
+        notifyDataSetChanged();
+    }
+
     /**
      * With adaptive styles on, draw Shorts as vertical 9:16 cards. Only for an all-Shorts grid:
      * one tall card in a mixed grid (e.g. search results) leaves ragged rows.
@@ -101,11 +118,53 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
                 || (video.videoId == null && video.hasPlaylist())) {
             return STYLE_PLAYLIST;
         }
+        if (video.isChannel()) {
+            return STYLE_CHANNEL;
+        }
         return STYLE_VIDEO;
     }
 
     private static int thumbHeight(int style, int cardWidth) {
         return style == STYLE_SHORT ? cardWidth * 16 / 9 : cardWidth * 9 / 16;
+    }
+
+    private void applyThumbSize(ViewHolder holder) {
+        if (holder.thumbFrame == null) {
+            return;
+        }
+        ViewGroup.LayoutParams lp = holder.thumbFrame.getLayoutParams();
+        if (holder.listMode) {
+            int percent = holder.itemView.getResources().getInteger(R.integer.mobile_list_thumb_percent);
+            int width = mCardWidth * percent / 100;
+            if (holder.thumbColumn != null) {
+                ViewGroup.LayoutParams colLp = holder.thumbColumn.getLayoutParams();
+                if (colLp != null) {
+                    colLp.width = width;
+                    holder.thumbColumn.setLayoutParams(colLp);
+                }
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            } else {
+                lp.width = width;
+            }
+            lp.height = width * 9 / 16;
+        } else {
+            lp.height = thumbHeight(holder.style, mCardWidth);
+        }
+        holder.thumbFrame.setLayoutParams(lp);
+    }
+
+    private static int styleForViewType(int viewType) {
+        switch (viewType) {
+            case VIEW_SHORT_CARD:
+                return STYLE_SHORT;
+            case VIEW_PLAYLIST_CARD:
+            case VIEW_PLAYLIST_LIST:
+                return STYLE_PLAYLIST;
+            case VIEW_CHANNEL_CARD:
+                return STYLE_CHANNEL;
+            default:
+                return STYLE_VIDEO;
+        }
     }
 
     public void setVideos(List<Video> videos) {
@@ -187,35 +246,70 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
 
     @Override
     public int getItemViewType(int position) {
-        if (!mAdaptiveStyles) {
-            return STYLE_VIDEO;
+        Video video = mVideos.get(position);
+        int style = styleOf(video);
+        if (style == STYLE_CHANNEL) {
+            return VIEW_CHANNEL_CARD;
         }
-        int style = styleOf(mVideos.get(position));
-        return style == STYLE_SHORT && !mVerticalShorts ? STYLE_VIDEO : style;
+        if (!mAdaptiveStyles) {
+            style = STYLE_VIDEO;
+        }
+        if (style == STYLE_SHORT && !mVerticalShorts) {
+            style = STYLE_VIDEO;
+        }
+        if (mListMode) {
+            return style == STYLE_PLAYLIST ? VIEW_PLAYLIST_LIST : VIEW_VIDEO_LIST;
+        }
+        if (style == STYLE_SHORT) {
+            return VIEW_SHORT_CARD;
+        }
+        if (style == STYLE_PLAYLIST) {
+            return VIEW_PLAYLIST_CARD;
+        }
+        return VIEW_VIDEO_CARD;
     }
 
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        int layout = viewType == STYLE_SHORT ? R.layout.mobile_short_card
-                : viewType == STYLE_PLAYLIST ? R.layout.mobile_playlist_card : R.layout.mobile_video_card;
+        int layout;
+        switch (viewType) {
+            case VIEW_SHORT_CARD:
+                layout = R.layout.mobile_short_card;
+                break;
+            case VIEW_PLAYLIST_CARD:
+                layout = R.layout.mobile_playlist_card;
+                break;
+            case VIEW_VIDEO_LIST:
+                layout = R.layout.mobile_video_list_card;
+                break;
+            case VIEW_PLAYLIST_LIST:
+                layout = R.layout.mobile_playlist_list_card;
+                break;
+            case VIEW_CHANNEL_CARD:
+                layout = R.layout.mobile_channel_card;
+                break;
+            default:
+                layout = R.layout.mobile_video_card;
+                break;
+        }
         View view = LayoutInflater.from(parent.getContext()).inflate(layout, parent, false);
         if (view.getLayoutParams() != null) {
-            view.getLayoutParams().width = mCardWidth;
+            view.getLayoutParams().width = (viewType == VIEW_VIDEO_LIST || viewType == VIEW_PLAYLIST_LIST)
+                    ? ViewGroup.LayoutParams.MATCH_PARENT : mCardWidth;
         }
         ViewHolder holder = new ViewHolder(view, viewType);
-        holder.thumbFrame.getLayoutParams().height = thumbHeight(viewType, mCardWidth);
+        applyThumbSize(holder);
         return holder;
     }
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        // Re-apply width on every bind so setCardWidth() (orientation change) resizes
-        // recycled cards, keeping each card the width of its grid column.
         if (holder.itemView.getLayoutParams() != null) {
-            holder.itemView.getLayoutParams().width = mCardWidth;
+            holder.itemView.getLayoutParams().width = holder.listMode
+                    ? ViewGroup.LayoutParams.MATCH_PARENT : mCardWidth;
         }
-        holder.thumbFrame.getLayoutParams().height = thumbHeight(holder.style, mCardWidth);
+        applyThumbSize(holder);
 
         Video video = mVideos.get(position);
         holder.title.setText(video.getTitle());
@@ -248,6 +342,27 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
         }
         holder.author.setText(author != null ? author : "");
 
+        if (holder.style == STYLE_CHANNEL) {
+            CharSequence second = video.getSecondTitle();
+            String sub = second != null ? second.toString() : video.getAuthor();
+            holder.author.setText(sub != null ? sub : "");
+            if (holder.avatar != null) {
+                holder.avatar.setVisibility(View.VISIBLE);
+                Glide.with(holder.itemView.getContext())
+                        .load(video.getCardImageUrl())
+                        .placeholder(R.drawable.mobile_avatar_placeholder)
+                        .error(R.drawable.mobile_avatar_placeholder)
+                        .circleCrop()
+                        .into(holder.avatar);
+            }
+            holder.itemView.setOnClickListener(v -> {
+                if (mClick != null) {
+                    mClick.onVideo(video);
+                }
+            });
+            return;
+        }
+
         // Duration/length badge overlaid on the thumbnail (YouTube-style). video.badge holds
         // the duration text ("12:34") for normal videos and occasionally a label ("LIVE").
         // Explicit GONE branch matters: cards are recycled, so a badge-less video must clear
@@ -269,7 +384,7 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
         bindAvatar(holder, video);
 
         if (holder.more != null) {
-            if (holder.style == STYLE_VIDEO && mLongClick != null) {
+            if ((holder.style == STYLE_VIDEO || holder.style == STYLE_PLAYLIST) && mLongClick != null) {
                 holder.more.setVisibility(View.VISIBLE);
                 holder.more.setOnClickListener(v -> mLongClick.onVideo(video));
             } else {
@@ -384,6 +499,8 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
 
     static class ViewHolder extends RecyclerView.ViewHolder {
         final int style;
+        final boolean listMode;
+        final View thumbColumn;
         final View thumbFrame;
         final ImageView thumb;
         final TextView duration;
@@ -395,9 +512,11 @@ public class VideoCardAdapter extends RecyclerView.Adapter<VideoCardAdapter.View
         String avatarChannelId;
         ChannelAvatarLoader.Callback avatarCallback;
 
-        ViewHolder(View itemView, int style) {
+        ViewHolder(View itemView, int viewType) {
             super(itemView);
-            this.style = style;
+            this.style = styleForViewType(viewType);
+            this.listMode = viewType == VIEW_VIDEO_LIST || viewType == VIEW_PLAYLIST_LIST;
+            thumbColumn = itemView.findViewById(R.id.card_thumb_column);
             thumbFrame = itemView.findViewById(R.id.card_thumb_frame);
             thumb = itemView.findViewById(R.id.card_thumb);
             duration = itemView.findViewById(R.id.card_duration);

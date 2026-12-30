@@ -691,6 +691,15 @@ public class MobileBrowseFragment extends Fragment implements BrowseView {
         mGridCardWidth = getResources().getDisplayMetrics().widthPixels / mGridSpan;
     }
 
+    private static boolean isListGridSection(int sectionId) {
+        return sectionId == MediaGroup.TYPE_HISTORY
+                || sectionId == MediaGroup.TYPE_USER_PLAYLISTS
+                || sectionId == MediaGroup.TYPE_MY_VIDEOS
+                || sectionId == MediaGroup.TYPE_PLAYBACK_QUEUE
+                || sectionId == MediaGroup.TYPE_NOTIFICATIONS
+                || sectionId == MediaGroup.TYPE_BLOCKED_CHANNELS;
+    }
+
     private void setupContentForType(int type) {
         hideEmptyMessage();
         mContentList.clearOnScrollListeners();
@@ -712,6 +721,7 @@ public class MobileBrowseFragment extends Fragment implements BrowseView {
         } else {
             applyGridSpan();
             mGridAdapter = new VideoCardAdapter(mGridCardWidth, mVideoClick, mVideoLongClick);
+            mGridAdapter.setListMode(mGridSpan == 1 && isListGridSection(mSelectedSectionId));
             if (mShortsGrid) {
                 mGridAdapter.setAdaptiveStyles(true);
                 mGridAdapter.setVerticalShorts(true);
@@ -734,6 +744,7 @@ public class MobileBrowseFragment extends Fragment implements BrowseView {
             ((GridLayoutManager) mContentList.getLayoutManager()).setSpanCount(mGridSpan);
         }
         if (mGridAdapter != null) {
+            mGridAdapter.setListMode(mGridSpan == 1 && isListGridSection(mSelectedSectionId));
             mGridAdapter.setCardWidth(mGridCardWidth);
         }
         mShelfCardWidth = getResources().getDisplayMetrics().widthPixels

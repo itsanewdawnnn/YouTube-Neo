@@ -9,8 +9,8 @@
 
     <ImageView
         android:id="@+id/offline_thumb"
-        android:layout_width="128dp"
-        android:layout_height="72dp"
+        android:layout_width="@dimen/yn_thumb_compact_width"
+        android:layout_height="@dimen/yn_thumb_compact_height"
         android:scaleType="centerCrop"
         android:importantForAccessibility="no"
         android:background="@color/mobile_thumbnail_placeholder" />

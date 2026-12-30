@@ -13,8 +13,8 @@
 
     <!-- Frame wraps the thumbnail so the duration badge can overlay its bottom-right. -->
     <FrameLayout
-        android:layout_width="168dp"
-        android:layout_height="94dp">
+        android:layout_width="@dimen/yn_thumb_compact_width"
+        android:layout_height="@dimen/yn_thumb_compact_height">
 
         <ImageView
             android:id="@+id/row_thumb"

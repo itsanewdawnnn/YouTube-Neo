@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="progress_bar_height">3dp</dimen>
+    <dimen name="yn_thumb_compact_width">144dp</dimen>
+    <dimen name="yn_thumb_compact_height">81dp</dimen>
 
     <!--
         Phone override: the main default frames captions with 150sp of horizontal padding on
