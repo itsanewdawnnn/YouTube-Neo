@@ -3,7 +3,8 @@ package com.youtubeneo.youtubeapi.auth.V2;
 import androidx.annotation.Nullable;
 
 import com.youtubeneo.sharedutils.mylogger.Log;
-import com.youtubeneo.youtubeapi.app.AppService;
+import com.youtubeneo.googlecommon.common.constants.ConstantsService;
+import com.youtubeneo.googlecommon.common.constants.data.ConstantsResult;
 import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
 import com.youtubeneo.googlecommon.common.models.auth.UserCode;
 import com.youtubeneo.googlecommon.common.models.auth.info.AccountInt;
@@ -23,11 +24,9 @@ public class AuthService {
     private static final String TAG = AuthService.class.getSimpleName();
     private static AuthService sInstance;
     private final AuthApi mAuthApi;
-    private final AppService mAppService;
 
     private AuthService() {
         mAuthApi = RetrofitHelper.create(AuthApi.class);
-        mAppService = AppService.instance();
     }
 
     public static AuthService instance() {
@@ -45,7 +44,7 @@ public class AuthService {
      */
     public UserCode getUserCode() {
         Call<UserCode> wrapper = mAuthApi.getUserCode(
-                AuthApiHelper.getUserCodeQuery(mAppService.getClientId())
+                AuthApiHelper.getUserCodeQuery(getClientId())
         );
         return RetrofitHelper.get(wrapper);
     }
@@ -60,8 +59,8 @@ public class AuthService {
         Call<AccessToken> wrapper = mAuthApi.getAccessToken(
                 AuthApiHelper.getRefreshTokenQuery(
                         deviceCode,
-                        mAppService.getClientId(),
-                        mAppService.getClientSecret())
+                        getClientId(),
+                        getClientSecret())
         );
         Response<AccessToken> response = RetrofitHelper.getResponse(wrapper);
         if (response == null) {
@@ -100,8 +99,8 @@ public class AuthService {
     public AccessToken updateAccessToken(String refreshToken) {
         Call<AccessToken> wrapper = mAuthApi.updateAccessToken(
                 AuthApiHelper.getAccessTokenQuery(refreshToken,
-                        mAppService.getClientId(),
-                        mAppService.getClientSecret())
+                        getClientId(),
+                        getClientSecret())
         );
         return RetrofitHelper.getWithErrors(wrapper);
     }
@@ -226,5 +225,15 @@ public class AuthService {
         AccountsList accountsList = RetrofitHelper.get(wrapper);
 
         return accountsList != null ? accountsList.getAccounts() : null;
+    }
+
+    private String getClientId() {
+        ConstantsResult constants = ConstantsService.getConstants();
+        return constants != null ? constants.getClientId() : null;
+    }
+
+    private String getClientSecret() {
+        ConstantsResult constants = ConstantsService.getConstants();
+        return constants != null ? constants.getClientSecret() : null;
     }
 }

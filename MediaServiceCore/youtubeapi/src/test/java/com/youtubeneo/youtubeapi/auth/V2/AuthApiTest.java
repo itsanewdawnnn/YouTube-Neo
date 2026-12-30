@@ -1,6 +1,7 @@
 package com.youtubeneo.youtubeapi.auth.V2;
 
-import com.youtubeneo.youtubeapi.app.AppService;
+import com.youtubeneo.googlecommon.common.constants.ConstantsService;
+import com.youtubeneo.googlecommon.common.constants.data.ConstantsResult;
 import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
 import com.youtubeneo.googlecommon.common.models.auth.UserCode;
 import com.youtubeneo.googlecommon.common.models.auth.info.AccountInt;
@@ -32,7 +33,6 @@ public class AuthApiTest {
     private static final String CLIENT_SECRET = "test-client-secret";
     private static final String REFRESH_TOKEN = "test-refresh-token";
     private AuthApi mService;
-    private AppService mAppService;
 
     @Before
     public void setUp() {
@@ -43,7 +43,6 @@ public class AuthApiTest {
         ShadowLog.stream = System.out; // catch Log class output
 
         mService = RetrofitHelper.create(AuthApi.class);
-        mAppService = AppService.instance();
 
         RetrofitOkHttpHelper.getAuthHeaders().put("Authorization", TestHelpers.getAuthorization());
     }
@@ -113,7 +112,7 @@ public class AuthApiTest {
     }
 
     private UserCode getUserCode() throws IOException {
-        Call<UserCode> userCode = mService.getUserCode(AuthApiHelper.getUserCodeQuery(mAppService.getClientId()));
+        Call<UserCode> userCode = mService.getUserCode(AuthApiHelper.getUserCodeQuery(getClientId()));
         Response<UserCode> response = userCode.execute();
         return response.body();
     }
@@ -122,8 +121,18 @@ public class AuthApiTest {
         UserCode userCode = getUserCode();
         System.out.println("The user code is: " + userCode.getUserCode());
 
-        Call<AccessToken> token = mService.getAccessToken(AuthApiHelper.getRefreshTokenQuery(userCode.getDeviceCode(), mAppService.getClientId(), mAppService.getClientSecret()));
+        Call<AccessToken> token = mService.getAccessToken(AuthApiHelper.getRefreshTokenQuery(userCode.getDeviceCode(), getClientId(), getClientSecret()));
         Response<AccessToken> response = token.execute();
         return response.body();
+    }
+
+    private String getClientId() {
+        ConstantsResult constants = ConstantsService.getConstants();
+        return constants != null ? constants.getClientId() : null;
+    }
+
+    private String getClientSecret() {
+        ConstantsResult constants = ConstantsService.getConstants();
+        return constants != null ? constants.getClientSecret() : null;
     }
 }

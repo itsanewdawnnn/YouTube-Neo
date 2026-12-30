@@ -1,7 +1,8 @@
 package com.youtubeneo.youtubeapi.auth.V1;
 
 import com.youtubeneo.sharedutils.mylogger.Log;
-import com.youtubeneo.youtubeapi.app.AppService;
+import com.youtubeneo.googlecommon.common.constants.ConstantsService;
+import com.youtubeneo.googlecommon.common.constants.data.ConstantsResult;
 import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
 import com.youtubeneo.googlecommon.common.models.auth.UserCode;
 import com.youtubeneo.googlecommon.common.models.auth.info.AccountInt;
@@ -18,11 +19,9 @@ public class AuthService {
     private final AuthApi mAuthApi;
     private static final int REFRESH_TOKEN_ATTEMPTS = 20;
     private static final long REFRESH_TOKEN_ATTEMPT_INTERVAL_MS = 3_000;
-    private final AppService mAppService;
 
     private AuthService() {
         mAuthApi = RetrofitHelper.create(AuthApi.class);
-        mAppService = AppService.instance();
     }
 
     public static AuthService instance() {
@@ -40,7 +39,7 @@ public class AuthService {
      */
     public UserCode getUserCode() {
         Call<UserCode> wrapper = mAuthApi.getUserCode(
-                mAppService.getClientId(),
+                getClientId(),
                 AuthApiHelper.getAppScope());
         return RetrofitHelper.get(wrapper);
     }
@@ -54,8 +53,8 @@ public class AuthService {
     public AccessToken getAccessToken(String deviceCode) {
         Call<AccessToken> wrapper = mAuthApi.getAccessToken(
                 deviceCode,
-                mAppService.getClientId(),
-                mAppService.getClientSecret(),
+                getClientId(),
+                getClientSecret(),
                 AuthApiHelper.getAccessGrantType());
         return RetrofitHelper.get(wrapper);
     }
@@ -68,8 +67,8 @@ public class AuthService {
     public AccessToken updateAccessToken(String refreshToken) {
         Call<AccessToken> wrapper = mAuthApi.updateAccessToken(
                 refreshToken,
-                mAppService.getClientId(),
-                mAppService.getClientSecret(),
+                getClientId(),
+                getClientSecret(),
                 AuthApiHelper.getRefreshGrantType());
         return RetrofitHelper.get(wrapper);
     }
@@ -96,10 +95,7 @@ public class AuthService {
         if (tokenResult != null && tokenResult.getRefreshToken() != null) {
             return tokenResult;
         } else {
-            String msg = String.format("Error. Refresh token is empty!\nDebug data: device code: %s, client id: %s, client secret: %s\nError msg: %s",
-                    deviceCode,
-                    mAppService.getClientId(),
-                    mAppService.getClientSecret(),
+            String msg = String.format("Error. Refresh token is empty!\nError msg: %s",
                     tokenResult != null ? tokenResult.getError() : "");
 
             Log.e(TAG, msg);
@@ -113,5 +109,15 @@ public class AuthService {
         AccountsList accountsList = RetrofitHelper.get(wrapper);
 
         return accountsList != null ? accountsList.getAccounts() : null;
+    }
+
+    private String getClientId() {
+        ConstantsResult constants = ConstantsService.getConstants();
+        return constants != null ? constants.getClientId() : null;
+    }
+
+    private String getClientSecret() {
+        ConstantsResult constants = ConstantsService.getConstants();
+        return constants != null ? constants.getClientSecret() : null;
     }
 }
