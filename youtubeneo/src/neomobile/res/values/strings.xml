@@ -4,9 +4,9 @@
     <string name="mobile_signin_title">Sign in to YouTube Neo</string>
     <string name="mobile_signin_subtitle">Use your Google Account to get your subscriptions, playlists and history on this device.</string>
     <string name="mobile_signin_step_browser">Your browser opens Google\'s sign-in page.</string>
-    <string name="mobile_signin_step_approve">Approve the request with your Google Account.</string>
+    <string name="mobile_signin_step_approve">Approve the request with your Google Account. The code is already filled in.</string>
     <string name="mobile_signin_step_return">Come back here. This screen closes by itself.</string>
-    <string name="mobile_signin_opening">Getting your sign-in code…</string>
+    <string name="mobile_signin_opening">Opening Google sign-in…</string>
     <string name="mobile_signin_error_title">Sign-in failed</string>
     <string name="mobile_signin_error_generic">Couldn\'t finish sign-in. Please try again.</string>
     <string name="mobile_signin_retry">Retry sign-in</string>
