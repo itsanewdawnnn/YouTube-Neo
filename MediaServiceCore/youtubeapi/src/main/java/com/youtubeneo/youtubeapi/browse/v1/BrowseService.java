@@ -2,7 +2,6 @@ package com.youtubeneo.youtubeapi.browse.v1;
 
 import com.youtubeneo.sharedutils.mylogger.Log;
 import com.youtubeneo.youtubeapi.app.AppService;
-import com.youtubeneo.youtubeapi.auth.V1.AuthApi;
 import com.youtubeneo.youtubeapi.browse.v1.models.grid.GridTab;
 import com.youtubeneo.youtubeapi.browse.v1.models.grid.GridTabContinuation;
 import com.youtubeneo.youtubeapi.browse.v1.models.grid.GridTabList;

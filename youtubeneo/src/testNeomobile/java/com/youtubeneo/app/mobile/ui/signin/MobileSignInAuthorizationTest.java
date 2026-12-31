@@ -17,6 +17,7 @@ import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.common.api.Status;
 import com.youtubeneo.app.R;
+import com.youtubeneo.app.common.app.presenters.SignInPresenter;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -153,6 +154,19 @@ public class MobileSignInAuthorizationTest {
 
         assertEquals(controller.get().getString(R.string.mobile_signin_error_config),
                 text(controller.get(), R.id.signin_error_body));
+    }
+
+    @Test
+    public void driveBackupIntentIsRecognizedAsDriveSignIn() {
+        ActivityController<TestActivity> controller = Robolectric.buildActivity(TestActivity.class,
+                new Intent().putExtra(SignInPresenter.EXTRA_SIGN_IN_SCOPE,
+                        SignInPresenter.SIGN_IN_SCOPE_DRIVE)).create();
+        MobileSignInFragment fragment = attach(controller,
+                (context, callback) -> callback.onResult(tokenResult("google-access-token")),
+                (accessToken, expiresAtMs, onSuccess, onError) -> onSuccess.run());
+
+        assertTrue(fragment.isDriveSignInForTest());
+        assertTrue(controller.get().isFinishing());
     }
 
     @Test

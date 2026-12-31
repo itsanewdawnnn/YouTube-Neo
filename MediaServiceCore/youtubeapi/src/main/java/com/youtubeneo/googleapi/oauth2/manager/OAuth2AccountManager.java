@@ -2,14 +2,13 @@ package com.youtubeneo.googleapi.oauth2.manager;
 
 import com.youtubeneo.googleapi.oauth2.OAuth2Service;
 import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
-import com.youtubeneo.googlecommon.common.models.auth.UserCode;
 import com.youtubeneo.googlecommon.service.oauth.YouTubeAccount;
 import com.youtubeneo.mediaserviceinterfaces.oauth.Account;
-import com.youtubeneo.mediaserviceinterfaces.oauth.SignInCode;
 import com.youtubeneo.sharedutils.helpers.Helpers;
 import com.youtubeneo.sharedutils.mylogger.Log;
 import com.youtubeneo.sharedutils.prefs.GlobalPreferences;
 import com.youtubeneo.sharedutils.rx.RxHelper;
+import com.youtubeneo.youtubeapi.auth.V2.GoogleAuthorizationService;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -18,7 +17,6 @@ public class OAuth2AccountManager extends OAuth2AccountManagerBase {
     private static final String TAG = OAuth2AccountManager.class.getSimpleName();
     private static OAuth2AccountManager sInstance;
     private final OAuth2Service mOAuth2Service;
-    private UserCode mUserCodeResult;
     private Runnable mOnChange;
     /**
      * Fix ConcurrentModificationException when using {@link #getSelectedAccount()}
@@ -73,102 +71,18 @@ public class OAuth2AccountManager extends OAuth2AccountManagerBase {
         return sInstance;
     }
 
-    //public Observable<String> signInObserve() {
-    //    return RxHelper.createLong(emitter -> {
-    //        UserCode userCodeResult = mOAuth2Service.getUserCode();
-    //
-    //        if (userCodeResult == null) {
-    //            RxHelper.onError(emitter, "User code result is empty");
-    //            return;
-    //        }
-    //
-    //        emitter.onNext(userCodeResult.getUserCode());
-    //
-    //        try {
-    //            AccessToken token = mOAuth2Service.getAccessTokenWait(userCodeResult.getDeviceCode());
-    //
-    //            persistRefreshToken(token.getRefreshToken());
-    //
-    //            emitter.onComplete();
-    //        } catch (InterruptedException e) {
-    //            // NOP
-    //        }
-    //    });
-    //}
-
-    /**
-     * The code is working limited amount of time. Need to be confirmed instantly.
-     */
-    public SignInCode getSignInCode() {
-        mUserCodeResult = mOAuth2Service.getUserCode();
-        return mUserCodeResult != null ? new SignInCode() {
-            @Override
-            public String getSignInCode() {
-                return mUserCodeResult.getUserCode();
-            }
-
-            @Override
-            public String getSignInUrl() {
-                return mUserCodeResult.getVerificationUrl();
-            }
-        } : null;
-    }
-
-    public void waitUserCodeConfirmation() {
-        if (mUserCodeResult == null) {
-            return;
-        }
-
-        try {
-            AccessToken token = mOAuth2Service.getAccessTokenWait(mUserCodeResult.getDeviceCode());
-
-            persistRefreshToken(token.getRefreshToken());
-        } catch (InterruptedException e) {
-            // NOP
-        } finally {
-            mUserCodeResult = null;
-        }
-    }
-
     public List<Account> getAccounts() {
         return mAccounts;
     }
 
-    /**
-     * Set selected account token
-     */
-    private void persistRefreshToken(String refreshToken) {
-        if (refreshToken == null) {
-            Log.e(TAG, "Refresh token is null");
-            return;
+    public void signInWithAccessToken(String accessToken, long expiresAtMs) {
+        if (accessToken == null || accessToken.isEmpty()) {
+            throw new IllegalArgumentException("Missing Google access token");
         }
 
-        // Create initial account (with only refresh key)
-        YouTubeAccount tempAccount = YouTubeAccount.fromToken(refreshToken);
-        addAccount(tempAccount);
-
-        //// Use initial account to create auth header
-        //checkAuth();
-        //
-        //// Remove initial account (with only refresh key)
-        //removeAccount(tempAccount);
-        //
-        //List<AccountInt> accountsInt = mOAuth2Service.getAccounts(); // runs under auth header from above
-        //
-        //if (accountsInt != null) {
-        //    for (AccountInt accountInt : accountsInt) {
-        //        AccountImpl account = AccountImpl.from(accountInt);
-        //        account.setRefreshToken(refreshToken);
-        //        addAccount(account);
-        //    }
-        //}
-        //
-        //fixSelectedAccount();
-        //
-        //// Apply merged tokens
-        //checkAuth();
-
-        Log.d(TAG, "Success. Refresh token stored successfully in registry");
+        YouTubeAccount account = YouTubeAccount.fromToken(null);
+        account.setAccessToken(accessToken, expiresAtMs);
+        addAccount(account);
     }
 
     private void addAccount(Account newAccount) {
@@ -286,20 +200,34 @@ public class OAuth2AccountManager extends OAuth2AccountManagerBase {
     }
 
     @Override
-    protected AccessToken obtainAccessToken(String refreshToken) {
-        // We don't have context, so can't create instance here.
-        // Let's hope someone already created one for us.
+    protected String createAuthorizationHeader(YouTubeAccount account) {
+        long now = System.currentTimeMillis();
+        if (account.hasFreshAccessToken(now)) {
+            return "Bearer " + account.getAccessToken();
+        }
         if (GlobalPreferences.sInstance == null) {
             Log.e(TAG, "GlobalPreferences is null!");
             return null;
         }
-
-        AccessToken token = null;
-
-        if (refreshToken != null) {
-            token = mOAuth2Service.updateAccessToken(refreshToken);
+        if (account.isGoogleAuthorizationAccount()) {
+            String accessToken = GoogleAuthorizationService.requestDriveAccessTokenSilently(
+                    GlobalPreferences.context(), 30L);
+            if (accessToken != null && !accessToken.isEmpty()) {
+                account.setAccessToken(accessToken, now + GoogleAuthorizationService.ACCESS_TOKEN_LIFETIME_MS);
+                setAccountManagerData(Helpers.mergeArray(mAccounts.toArray()));
+                return "Bearer " + accessToken;
+            }
+            return null;
         }
-
-        return token;
+        String refreshToken = account.getRefreshToken();
+        if (refreshToken == null) {
+            return null;
+        }
+        AccessToken token = mOAuth2Service.updateAccessToken(refreshToken);
+        if (token == null || token.getAccessToken() == null) {
+            return null;
+        }
+        String tokenType = token.getTokenType() != null ? token.getTokenType() : "Bearer";
+        return tokenType + " " + token.getAccessToken();
     }
 }

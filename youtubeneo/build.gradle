@@ -180,15 +180,13 @@ dependencies {
     implementation 'io.reactivex.rxjava3:rxandroid:' + rxAndroidVersion
     implementation 'io.reactivex.rxjava3:rxjava:' + rxJavaVersion
 
-    implementation 'net.gotev:speech:' + gotevSpeechVersion
-
     implementation 'org.conscrypt:conscrypt-android:' + conscryptVersion
 
     implementation 'androidx.work:work-runtime:' + workVersion
 
     // Phone flavor (neomobile) native touch UI. AppCompat brings DrawerLayout and a touch-friendly theme.
     neomobileImplementation 'androidx.appcompat:appcompat:' + appCompatXVersion
-    // Chrome Custom Tabs for the in-app sign-in browser.
+    // Chrome Custom Tabs for opening external links.
     neomobileImplementation 'androidx.browser:browser:' + browserXVersion
     // Google Play Services authorization (AuthorizationClient) for plug-and-play Google sign-in.
     neomobileImplementation 'com.google.android.gms:play-services-auth:' + playServicesAuthVersion

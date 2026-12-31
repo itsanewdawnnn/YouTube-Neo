@@ -15,9 +15,13 @@ import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.tasks.Task;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.Status;
 import com.youtubeneo.app.R;
+import com.youtubeneo.app.common.app.presenters.GoogleSignInPresenter;
+import com.youtubeneo.app.common.app.presenters.SignInPresenter;
+import com.youtubeneo.googleapi.oauth2.impl.GoogleSignInService;
 import com.youtubeneo.sharedutils.mylogger.Log;
 import com.youtubeneo.youtubeapi.auth.V2.GoogleAuthorizationService;
 import com.youtubeneo.youtubeapi.service.YouTubeSignInService;
@@ -353,6 +357,11 @@ public class MobileSignInFragment extends Fragment {
     }
 
     @VisibleForTesting
+    boolean isDriveSignInForTest() {
+        return isDriveSignIn();
+    }
+
+    @VisibleForTesting
     void setResolutionStarter(@NonNull ResolutionStarter starter) {
         mResolutionStarter = starter;
     }
@@ -368,29 +377,51 @@ public class MobileSignInFragment extends Fragment {
         };
     }
 
-    private static AuthorizationStarter defaultStarter() {
-        return (context, callback) -> GoogleAuthorizationService.authorize(context)
-                .addOnSuccessListener(callback::onResult)
-                .addOnFailureListener(error -> {
-                    if (error instanceof ApiException) {
-                        callback.onError((ApiException) error);
-                    } else {
-                        callback.onError(new ApiException(Status.RESULT_INTERNAL_ERROR));
-                    }
-                });
+    private boolean isDriveSignIn() {
+        Activity activity = getActivity();
+        return activity != null && activity.getIntent() != null
+                && SignInPresenter.SIGN_IN_SCOPE_DRIVE.equals(
+                        activity.getIntent().getStringExtra(SignInPresenter.EXTRA_SIGN_IN_SCOPE));
+    }
+
+    private AuthorizationStarter defaultStarter() {
+        return (context, callback) -> {
+            Task<AuthorizationResult> task = isDriveSignIn()
+                    ? GoogleAuthorizationService.authorizeDrive(context)
+                    : GoogleAuthorizationService.authorize(context);
+            task.addOnSuccessListener(callback::onResult)
+                    .addOnFailureListener(error -> {
+                        if (error instanceof ApiException) {
+                            callback.onError((ApiException) error);
+                        } else {
+                            callback.onError(new ApiException(Status.RESULT_INTERNAL_ERROR));
+                        }
+                    });
+        };
     }
 
     private SignInCompleter defaultCompleter() {
         return (accessToken, expiresAtMs, onSuccess, onError) -> {
+            boolean driveSignIn = isDriveSignIn();
             if (mCompletionDisposable != null) {
                 mCompletionDisposable.dispose();
             }
-            mCompletionDisposable = Completable.fromAction(
-                            () -> YouTubeSignInService.instance()
-                                    .signInWithAccessToken(accessToken, expiresAtMs))
+            Completable completion = Completable.fromAction(() -> {
+                if (driveSignIn) {
+                    GoogleSignInService.instance().completeAuthorization(accessToken, expiresAtMs);
+                } else {
+                    YouTubeSignInService.instance().signInWithAccessToken(accessToken, expiresAtMs);
+                }
+            });
+            mCompletionDisposable = completion
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(onSuccess::run, onError::accept);
+                    .subscribe(() -> {
+                        if (driveSignIn) {
+                            GoogleSignInPresenter.completeDriveSignIn();
+                        }
+                        onSuccess.run();
+                    }, onError::accept);
         };
     }
 }

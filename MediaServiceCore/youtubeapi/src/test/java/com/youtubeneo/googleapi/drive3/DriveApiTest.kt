@@ -5,17 +5,20 @@ import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper
 import com.youtubeneo.googlecommon.common.helpers.tests.TestHelpers
 import com.youtubeneo.googleapi.drive3.data.FileMetadata
 import com.youtubeneo.sharedutils.helpers.Helpers
+import com.youtubeneo.youtubeapi.test.CredentialTest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
 
 @RunWith(RobolectricTestRunner::class)
+@Category(CredentialTest::class)
 class DriveApiTest {
     private lateinit var mService: DriveApi
     private val mTestRequestBody = TEST_FILE_CONTENTS.toRequestBody("text/plain".toMediaType())

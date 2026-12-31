@@ -3,7 +3,6 @@ package com.youtubeneo.youtubeapi.service.internal;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
 import com.youtubeneo.mediaserviceinterfaces.SignInService.OnAccountChange;
 import com.youtubeneo.mediaserviceinterfaces.oauth.Account;
 import com.youtubeneo.sharedutils.helpers.Helpers;
@@ -12,16 +11,11 @@ import com.youtubeneo.sharedutils.mylogger.Log;
 import com.youtubeneo.sharedutils.prefs.GlobalPreferences;
 import com.youtubeneo.youtubeapi.app.AppService;
 import com.youtubeneo.youtubeapi.auth.V2.AuthService;
-import com.youtubeneo.youtubeapi.auth.V2.DeviceCodePollPolicy;
-import com.youtubeneo.youtubeapi.auth.V2.DeviceCodeSessionStore;
-import com.youtubeneo.googlecommon.common.models.auth.UserCode;
 import com.youtubeneo.googlecommon.common.models.auth.info.AccountInt;
 import com.youtubeneo.sharedutils.rx.RxHelper;
 import com.youtubeneo.youtubeapi.service.YouTubeSignInService;
 import com.youtubeneo.googlecommon.service.oauth.YouTubeAccount;
 import com.youtubeneo.googlecommon.common.helpers.YouTubeHelper;
-
-import io.reactivex.rxjava3.core.Observable;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -83,147 +77,10 @@ public class YouTubeAccountManager {
         return sInstance;
     }
 
-    public Observable<String> signInObserve() {
-        return RxHelper.createLong(emitter -> {
-            try {
-                init();
-                if (emitter.isDisposed()) {
-                    return;
-                }
-
-                // Resume a device-code session saved before the process was killed. It is
-                // cleared on expiry, corruption, success, terminal OAuth error or cancellation.
-                long nowMs = System.currentTimeMillis();
-                DeviceCodeSessionStore.Session pending =
-                        DeviceCodeSessionStore.loadValid(nowMs);
-
-                String deviceCode;
-                String userCode;
-                int intervalSeconds;
-                long deadlineMs;
-
-                if (pending != null) {
-                    deviceCode = pending.getDeviceCode();
-                    userCode = pending.getUserCode();
-                    intervalSeconds = pending.getIntervalSeconds();
-                    deadlineMs = pending.getExpiresAtMs();
-                    Log.d(TAG, "Resuming pending sign-in session");
-                } else {
-                    UserCode userCodeResult = getAuthService().getUserCode();
-
-                    if (emitter.isDisposed()) {
-                        return;
-                    }
-                    if (userCodeResult == null || userCodeResult.getUserCode() == null
-                            || userCodeResult.getDeviceCode() == null) {
-                        RxHelper.onError(emitter, "User code result is empty");
-                        return;
-                    }
-
-                    deviceCode = userCodeResult.getDeviceCode();
-                    userCode = userCodeResult.getUserCode();
-                    intervalSeconds = DeviceCodePollPolicy.initialIntervalSeconds(
-                            userCodeResult.getInterval());
-                    deadlineMs = DeviceCodePollPolicy.deadlineMs(nowMs,
-                            userCodeResult.getExpiresIn(), intervalSeconds);
-
-                    DeviceCodeSessionStore.save(new DeviceCodeSessionStore.Session(
-                            deviceCode, userCode, intervalSeconds, deadlineMs));
-                    if (emitter.isDisposed()) {
-                        DeviceCodeSessionStore.clear();
-                        return;
-                    }
-                }
-
-                emitter.onNext(userCode);
-
-                AccessToken token = getAuthService().pollAccessToken(
-                        deviceCode, deadlineMs, intervalSeconds, emitter::isDisposed);
-
-                if (emitter.isDisposed()) {
-                    DeviceCodeSessionStore.clear();
-                    return;
-                }
-                if (token == null || token.getRefreshToken() == null) {
-                    DeviceCodeSessionStore.clear();
-                    RxHelper.onError(emitter, "Refresh token is empty");
-                    return;
-                }
-
-                // The device code is single-use. Forget it before storing the account so a
-                // later process start can never poll the consumed code again.
-                DeviceCodeSessionStore.clear();
-                persistRefreshToken(token.getRefreshToken());
-
-                if (emitter.isDisposed()) {
-                    return;
-                }
-                emitter.onComplete();
-            } catch (InterruptedException e) {
-                // Disposed/cancelled: the abandoned code must not be resumed later.
-                DeviceCodeSessionStore.clear();
-            } catch (RuntimeException e) {
-                // Denied/expired/invalid OAuth errors and failed account loads end this session.
-                DeviceCodeSessionStore.clear();
-                if (!emitter.isDisposed()) {
-                    emitter.tryOnError(e);
-                }
-            }
-        });
-    }
-
     @Nullable
     public List<Account> getAccounts() {
         init();
         return mAccounts;
-    }
-
-    /**
-     * Set selected account token<br/>
-     * Throws if no account could be saved, so a sign-in never "succeeds" while leaving the user signed out.
-     */
-    private void persistRefreshToken(String refreshToken) throws InterruptedException {
-        if (refreshToken == null) {
-            throw new IllegalStateException("Refresh token is null");
-        }
-
-        Account previousAccount = getSelectedAccount();
-
-        // Create initial account (with only refresh key)
-        YouTubeAccount tempAccount = YouTubeAccount.fromToken(refreshToken);
-        addAccount(tempAccount);
-
-        List<AccountInt> accountsInt = null;
-
-        try {
-            accountsInt = loadAccounts();
-        } finally {
-            // Remove initial account (with only refresh key)
-            mAccounts.remove(tempAccount); // multi thread fix
-
-            if (accountsInt == null) { // failed or cancelled: stay on the account used before
-                if (previousAccount != null) {
-                    ((YouTubeAccount) previousAccount).setSelected(true);
-                }
-                mSignInService.invalidateCache(); // drop the new token's auth header
-            }
-        }
-
-        for (AccountInt accountInt : accountsInt) {
-            YouTubeAccount account = YouTubeAccount.from(accountInt);
-            account.setRefreshToken(refreshToken);
-            addAccount(account);
-        }
-
-        fixSelectedAccount();
-        persistAccounts();
-        onAccountChanged(previousAccount);
-        // loadAccounts() already fetched the full profile list. Mark storage synced before
-        // rebuilding the auth header so checkAuth's syncStorage() cannot trigger a second
-        // accounts request (and a redundant token refresh) right after sign-in.
-        mStorageSynced = true;
-        mSignInService.invalidateCache();
-        mSignInService.checkAuth();
     }
 
     /**
@@ -318,42 +175,6 @@ public class YouTubeAccountManager {
         }
     }
 
-    /**
-     * Accounts behind the selected (initial) account's token. Never returns an empty list.
-     */
-    @NonNull
-    private List<AccountInt> loadAccounts() throws InterruptedException {
-        IllegalStateException lastError = null;
-
-        for (int i = 0; i < ACCOUNTS_ATTEMPTS; i++) {
-            if (i > 0) {
-                Thread.sleep(ACCOUNTS_ATTEMPT_INTERVAL_MS);
-            }
-
-            try {
-                // Use initial account to create auth header and fetch the accounts below
-                mSignInService.invalidateCache();
-                mSignInService.checkAuth();
-
-                List<AccountInt> accounts = getAuthService().getAccounts(); // runs under auth header from above
-
-                if (accounts != null && !accounts.isEmpty()) {
-                    return accounts;
-                }
-
-                Log.e(TAG, "Account list is empty, attempt %s", i + 1);
-            } catch (IllegalStateException e) {
-                if (Thread.currentThread().isInterrupted()) {
-                    throw new InterruptedException(); // disposed during the request
-                }
-                Log.e(TAG, "Account list failed, attempt %s: %s", i + 1, e.getMessage());
-                lastError = e;
-            }
-        }
-
-        throw new IllegalStateException(ACCOUNTS_LOAD_FAILED, lastError);
-    }
-
     private void addAccount(Account newAccount) {
         if (newAccount.isSelected()) {
             for (Account account : mAccounts) {
@@ -371,9 +192,6 @@ public class YouTubeAccountManager {
             return;
         }
 
-        // Switching accounts (including signing out to None) abandons any pending sign-in.
-        DeviceCodeSessionStore.clear();
-
         for (Account account : mAccounts) {
             ((YouTubeAccount) account).setSelected(newAccount != null && newAccount.equals(account));
         }
@@ -387,8 +205,6 @@ public class YouTubeAccountManager {
     public void removeAccount(Account account) {
         init();
         if (account != null && mAccounts.contains(account)) {
-            // Removing an account (logout) must never leave a device-code session to resume.
-            DeviceCodeSessionStore.clear();
             Account previousAccount = getSelectedAccount();
             mAccounts.remove(account);
             persistAccounts();

@@ -19,8 +19,7 @@ public class MobileSignInActivity extends MobileActivity implements MobileSignIn
         super.onCreate(savedInstanceState);
         setContentView(R.layout.mobile_signin_activity);
 
-        // Visible way out of the waiting screen. finish() destroys the fragment, whose onDestroy
-        // cancels the device-code poll, so closing never leaves a hidden sign-in running.
+        // Visible way out of the waiting screen.
         findViewById(R.id.signin_close).setOnClickListener(v -> finish());
 
         if (getSupportFragmentManager().findFragmentById(R.id.mobile_signin_root) == null) {

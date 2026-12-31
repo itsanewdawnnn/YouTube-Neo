@@ -6,9 +6,11 @@ import com.youtubeneo.googlecommon.common.helpers.tests.TestHelpers
 import com.youtubeneo.youtubeapi.browse.v1.BrowseService
 import com.youtubeneo.youtubeapi.search.SearchApiHelper
 import com.youtubeneo.youtubeapi.search.v2.gen.getNextPageKey
+import com.youtubeneo.youtubeapi.test.CredentialTest
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
@@ -17,6 +19,7 @@ private const val SEARCH_TEXT = "thrones season 8 trailer"
 private const val SEARCH_TEXT_SPECIAL_CHAR = "What's Trending"
 
 @RunWith(RobolectricTestRunner::class)
+@Category(CredentialTest::class)
 internal class SearchService2Test : SearchServiceTestBase() {
     private lateinit var mSearchApi: SearchApi
     private lateinit var mSearchApi2: SearchApi2

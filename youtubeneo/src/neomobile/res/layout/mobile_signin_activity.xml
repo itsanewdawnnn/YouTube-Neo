@@ -2,8 +2,7 @@
 <!--
     Sign-in host. mobile_signin_root is the fragment container (replace() clears it), so the
     close button must sit beside it, not inside it. The button is the visible way out of the
-    waiting screen: the flow can wait for Google for as long as the browser is open, and
-    pressing it cancels the device-code poll (the fragment cancels in onDestroy).
+    waiting screen while Google's account picker or consent screen is open.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"

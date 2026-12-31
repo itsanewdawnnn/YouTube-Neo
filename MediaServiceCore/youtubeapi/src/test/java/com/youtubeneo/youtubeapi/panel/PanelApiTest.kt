@@ -6,9 +6,11 @@ import com.youtubeneo.googlecommon.common.helpers.tests.TestHelpers
 import com.youtubeneo.youtubeapi.browse.v2.gen.getFeedbackToken
 import com.youtubeneo.youtubeapi.next.v2.gen.getMenuItems
 import com.youtubeneo.youtubeapi.panel.gen.PanelResult
+import com.youtubeneo.youtubeapi.test.CredentialTest
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
@@ -17,6 +19,7 @@ private const val FEEDBACK_PANEL_ID = "PAcontext_menu"
 private const val FEEDBACK_PANEL_PARAMS = "-golCgtOTzZaQjlpRjhrYyCeAUITCAISD0ZFd2hhdF90b193YXRjaA%3D%3D"
 
 @RunWith(RobolectricTestRunner::class)
+@Category(CredentialTest::class)
 class PanelApiTest {
     private lateinit var mPanelApi: PanelApi
 

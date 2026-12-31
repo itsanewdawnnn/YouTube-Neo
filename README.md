@@ -1,6 +1,6 @@
 # YouTube Neo
 
-YouTube Neo is an independent, mobile-first fork of [SmartTube](https://github.com/yuliskov/SmartTube/), reworked for smartphones, tablets, and foldable devices. It brings a native touch interface, modern playback controls, offline access, and built-in extras to a client that does not require Google Play Services.
+YouTube Neo is an independent, mobile-first fork of [SmartTube](https://github.com/yuliskov/SmartTube/), reworked for smartphones, tablets, and foldable devices. It brings a native touch interface, modern playback controls, offline access, and built-in extras to a focused YouTube client.
 
 ## Features
 
@@ -10,9 +10,9 @@ YouTube Neo is an independent, mobile-first fork of [SmartTube](https://github.c
 - Background audio, picture-in-picture, and casting
 - Captions, playback quality, speed, and audio track selection
 - SponsorBlock, Return YouTube Dislike, DeArrow, and read-only live chat
-- OAuth device-code sign-in
+- Google account sign-in through Google Play Services `AuthorizationClient`, with Google's own account picker and consent screen
 - Offline video saving in Saved videos
-- Local and Google Drive backups
+- Local backups and Google Drive backups (Google Drive access is limited to files the app creates)
 - Upload notifications and in-app updates
 
 YouTube Neo focuses on phones, tablets, and foldables. Android TV and set-top boxes are not supported.
@@ -22,10 +22,13 @@ Read the [Privacy Policy](PRIVACY.md) for details on data handling.
 ## Requirements
 
 - Android 7.0 (API 24) or newer
+- Google Play Services for Google account sign-in.
 
-## Build
+## How it works
 
-YouTube Neo builds with JDK 17, Gradle 9.9.4, Android Gradle Plugin 9.5.3, Kotlin 2.5.0, compile SDK 37, and target SDK 36.
+YouTube Neo is a native Android application developed using Java and Kotlin. Google account sign-in is handled through Google Play Services authorization.
+
+Playback, browsing, and account-related features integrate with YouTube APIs, including internal web and mobile interfaces used by YouTube clients. These internal interfaces are not publicly documented by YouTube and may change without notice. As a result, some features may become temporarily unavailable or stop working until a compatibility update is released.
 
 ## Downloads
 

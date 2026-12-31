@@ -105,11 +105,19 @@ public class ViewManager {
         startView(viewClass, false);
     }
 
+    public void startView(Class<?> viewClass, Intent extras) {
+        startView(viewClass, false, extras);
+    }
+
     /**
      * Use carefully<br/>
      * On running activity, this method invokes standard activity lifecycle: pause, resume etc...
      */
     public void startView(Class<?> viewClass, boolean forceStart) {
+        startView(viewClass, forceStart, null);
+    }
+
+    private void startView(Class<?> viewClass, boolean forceStart, Intent extras) {
         // Skip starting activity twice to get rid of pausing/resuming activity cycle
         if (Utils.isAppInForegroundFixed() && getTopView() == viewClass) {
             return;
@@ -125,7 +133,7 @@ public class ViewManager {
         Class<?> activityClass = mViewMapping.get(viewClass);
 
         if (activityClass != null) {
-            startActivity(activityClass);
+            startActivity(activityClass, extras);
         } else {
             Log.e(TAG, "Activity not registered for view " + viewClass.getSimpleName());
         }
@@ -242,6 +250,10 @@ public class ViewManager {
     }
 
     private void startActivity(Class<?> activityClass) {
+        startActivity(activityClass, null);
+    }
+
+    private void startActivity(Class<?> activityClass, Intent extras) {
         if (activityClass == mViewMapping.get(PlaybackView.class) && bringExistingPlayerToFront()) {
             mPendingActivityMs = 0;
             mPendingActivityClass = null;
@@ -259,6 +271,9 @@ public class ViewManager {
         Activity foreground = mForegroundActivityProvider != null ? mForegroundActivityProvider.get() : null;
         if (foreground != null) {
             Intent intent = new Intent(foreground, activityClass);
+            if (extras != null) {
+                intent.putExtras(extras);
+            }
             if (mLaunchIntentCustomizer != null) {
                 mLaunchIntentCustomizer.customize(intent);
             }
@@ -270,6 +285,9 @@ public class ViewManager {
 
         // Fix: Calling startActivity() from outside of an Activity  context requires the FLAG_ACTIVITY_NEW_TASK flag
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (extras != null) {
+            intent.putExtras(extras);
+        }
         if (mLaunchIntentCustomizer != null) {
             mLaunchIntentCustomizer.customize(intent);
         }

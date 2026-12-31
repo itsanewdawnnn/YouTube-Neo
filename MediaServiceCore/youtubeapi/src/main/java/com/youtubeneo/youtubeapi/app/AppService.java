@@ -11,7 +11,6 @@ import com.youtubeneo.sharedutils.prefs.GlobalPreferences;
 import com.youtubeneo.youtubeapi.app.models.AppInfo;
 import com.youtubeneo.youtubeapi.app.models.TvConfig;
 import com.youtubeneo.youtubeapi.app.playerdata.PlayerDataExtractor;
-import com.youtubeneo.youtubeapi.auth.V1.AuthApi;
 import com.youtubeneo.youtubeapi.common.helpers.AppClient;
 
 import java.util.ArrayList;

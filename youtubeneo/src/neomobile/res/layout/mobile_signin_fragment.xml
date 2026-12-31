@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Single-phone sign-in. Sign-in starts on its own: the app fetches a Google device code and
-    opens Google's device page with the code already filled in, in an in-app Chrome Custom Tab.
-    The user only approves the account on Google's page; no code typing and no in-app steps.
+    Single-phone sign-in. Sign-in starts on its own: the app asks Google Play Services
+    AuthorizationClient for access, and Google shows its account picker and consent UI.
+    The user only picks an account and approves; there is no code to type or browser step.
 
-    This screen shows two states: waiting for the code / for Google (wait block), and the
-    error block when the code fetch, browser launch or Google sign-in fails. The layout ids
-    signin_title, signin_status, signin_wait_block, signin_error_block, signin_error_body and
-    signin_retry_button are used by MobileSignInFragment.
+    This screen shows two states: waiting for Google (wait block), and the error block when
+    Google authorization or the account load fails. The layout ids signin_title, signin_status,
+    signin_wait_block, signin_error_block, signin_error_body and signin_retry_button are used
+    by MobileSignInFragment.
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

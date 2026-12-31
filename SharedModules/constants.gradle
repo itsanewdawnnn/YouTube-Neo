@@ -10,7 +10,7 @@ project.ext {
     robolectricVersion = '4.18.1'
     retromockVersion = '1.2.1'
     mockitoVersion = '5.25.0'
-    kotlinxVersion = '1.10.2'
+    kotlinxVersion = '1.11.0'
     kotlinCoreXVersion = '1.20.0'
     coreXVersion = '1.20.0'
     appCompatXVersion = '1.8.0'
@@ -47,7 +47,7 @@ project.ext {
     rxAndroidVersion = '3.0.2'
     rxJavaVersion = '3.1.12'
 
-    gotevSpeechVersion = '1.6.2'
+
     phoenixVersion = '3.0.0'
     florianingerlRegexVersion = '1.1.11'
     nanojsonVersion = '1.10'

@@ -3,24 +3,13 @@ package com.youtubeneo.app.common.app.presenters;
 import android.annotation.SuppressLint;
 import android.content.Context;
 
-import com.youtubeneo.app.common.R;
-import com.youtubeneo.googleapi.oauth2.impl.GoogleSignInService;
-import com.youtubeneo.sharedutils.mylogger.Log;
-import com.youtubeneo.sharedutils.rx.RxHelper;
-
-import io.reactivex.rxjava3.disposables.Disposable;
-
 public class GoogleSignInPresenter extends SignInPresenter {
-    private static final String TAG = GoogleSignInPresenter.class.getSimpleName();
     @SuppressLint("StaticFieldLeak")
     private static GoogleSignInPresenter sInstance;
-    private final GoogleSignInService mSignInService;
-    private Disposable mSignInAction;
     private Runnable mCallback;
 
     private GoogleSignInPresenter(Context context) {
         super(context);
-        mSignInService = GoogleSignInService.instance();
     }
 
     public static GoogleSignInPresenter instance(Context context) {
@@ -33,63 +22,29 @@ public class GoogleSignInPresenter extends SignInPresenter {
         return sInstance;
     }
 
+    @Override
     public void unhold() {
-        RxHelper.disposeActions(mSignInAction);
         sInstance = null;
     }
 
     @Override
-    public void onViewDestroyed() {
-        super.onViewDestroyed();
-        unhold();
-    }
-
-    @Override
-    public void onViewInitialized() {
-        super.onViewInitialized();
-        RxHelper.disposeActions(mSignInAction);
-        updateUserCode();
-    }
-
-    @Override
-    public void onActionClicked() {
-        if (getView() != null) {
-            getView().close();
-        }
-    }
-
-    private void updateUserCode() {
-        mSignInAction = mSignInService.signInObserve()
-                .subscribe(
-                        code -> getView().showCode(code.getSignInCode(), code.getSignInUrl()),
-                        error -> {
-                            Log.e(TAG, "Sign in error: %s", error.getMessage());
-                            if (getView() != null) {
-                                getView().showCode(getContext().getString(R.string.msg_signin_failed), "");
-                            }
-                        },
-                        () -> {
-                            // Success
-                            if (getView() != null) {
-                                getView().close();
-                            }
-
-                            if (mCallback != null) {
-                                mCallback.run();
-                            }
-                        }
-                 );
-    }
-
-    @Override
     public void start() {
-        super.start();
-        RxHelper.disposeActions(mSignInAction);
+        start((Runnable) null);
     }
 
     public void start(Runnable onSuccess) {
-        super.start();
         mCallback = onSuccess;
-        RxHelper.disposeActions(mSignInAction);
+        start(SIGN_IN_SCOPE_DRIVE);
+    }
+
+    public static void completeDriveSignIn() {
+        if (sInstance == null) {
+            return;
+        }
+        Runnable callback = sInstance.mCallback;
+        sInstance.mCallback = null;
+        if (callback != null) {
+            callback.run();
+        }
     }
 }

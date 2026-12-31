@@ -20,6 +20,15 @@ android {
         buildConfig = true
     }
     testOptions.unitTests.includeAndroidResources = true
+    testOptions.unitTests.all {
+        it.useJUnit {
+            if (project.hasProperty('credentialTests')) {
+                includeCategories 'com.youtubeneo.youtubeapi.test.CredentialTest'
+            } else {
+                excludeCategories 'com.youtubeneo.youtubeapi.test.CredentialTest'
+            }
+        }
+    }
 
     defaultConfig {
         versionCode = 15

@@ -1,22 +1,19 @@
 package com.youtubeneo.googleapi.oauth2.manager;
 
 import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper;
-import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
 import com.youtubeneo.googlecommon.service.oauth.YouTubeAccount;
 import com.youtubeneo.mediaserviceinterfaces.oauth.Account;
 import com.youtubeneo.sharedutils.helpers.Helpers;
-import com.youtubeneo.sharedutils.mylogger.Log;
 
 import java.util.Map;
 
 public abstract class OAuth2AccountManagerBase {
-    private static final String TAG = OAuth2AccountManagerBase.class.getSimpleName();
-    private static final long TOKEN_REFRESH_PERIOD_MS = 60 * 60 * 1_000; // NOTE: auth token max lifetime is 60 min
+    private static final long TOKEN_REFRESH_PERIOD_MS = 60 * 60 * 1_000;
     private String mCachedAuthorizationHeader;
     private long mCacheUpdateTime;
 
     protected abstract Account getSelectedAccount();
-    protected abstract AccessToken obtainAccessToken(String refreshToken);
+    protected abstract String createAuthorizationHeader(YouTubeAccount account);
 
     public void checkAuth() {
         updateAuthHeadersIfNeeded();
@@ -35,9 +32,8 @@ public abstract class OAuth2AccountManagerBase {
 
     private void updateAuthHeaders() {
         Account account = getSelectedAccount();
-        String refreshToken = account != null ? ((YouTubeAccount) account).getRefreshToken() : null;
-        // get or create authorization on fly
-        mCachedAuthorizationHeader = createAuthorizationHeader(refreshToken);
+        mCachedAuthorizationHeader = account instanceof YouTubeAccount
+                ? createAuthorizationHeader((YouTubeAccount) account) : null;
         syncWithRetrofit();
     }
 
@@ -53,25 +49,6 @@ public abstract class OAuth2AccountManagerBase {
 
     public void invalidateCache() {
         mCachedAuthorizationHeader = null;
-    }
-
-    /**
-     * Authorization should be updated periodically (see expire_in field in response)
-     */
-    private synchronized String createAuthorizationHeader(String refreshToken) {
-        Log.d(TAG, "Updating authorization header...");
-
-        String authorizationHeader = null;
-
-        AccessToken token = obtainAccessToken(refreshToken);
-
-        if (token != null) {
-            authorizationHeader = String.format("%s %s", token.getTokenType(), token.getAccessToken());
-        } else {
-            Log.e(TAG, "Access token is null!");
-        }
-
-        return authorizationHeader;
     }
 
     private void syncWithRetrofit() {

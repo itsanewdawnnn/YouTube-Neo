@@ -4,9 +4,11 @@ import com.youtubeneo.youtubeapi.actions.models.ActionResult;
 import com.youtubeneo.googlecommon.common.helpers.RetrofitHelper;
 import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper;
 import com.youtubeneo.googlecommon.common.helpers.tests.TestHelpers;
+import com.youtubeneo.youtubeapi.test.CredentialTest;
 import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
+import org.junit.experimental.categories.Category;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowLog;
@@ -15,6 +17,7 @@ import retrofit2.Call;
 import static org.junit.Assert.assertNotNull;
 
 @RunWith(RobolectricTestRunner.class)
+@Category(CredentialTest.class)
 public class ActionsApiTest {
     private ActionsApi mActionsManager;
 

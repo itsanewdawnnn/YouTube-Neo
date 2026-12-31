@@ -18,7 +18,7 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.youtubeneo.sharedutils.mylogger.Log;
 
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -34,9 +34,7 @@ public final class GoogleAuthorizationService {
     private static final String TAG = GoogleAuthorizationService.class.getSimpleName();
 
     public static final String SCOPE_YOUTUBE = "https://www.googleapis.com/auth/youtube";
-    public static final String SCOPE_OPENID = "openid";
-    public static final String SCOPE_EMAIL = "email";
-    public static final String SCOPE_PROFILE = "profile";
+    public static final String SCOPE_DRIVE_FILE = "https://www.googleapis.com/auth/drive.file";
 
     /** Google access tokens last about an hour. */
     public static final long ACCESS_TOKEN_LIFETIME_MS = 60L * 60L * 1_000L;
@@ -46,12 +44,11 @@ public final class GoogleAuthorizationService {
     private GoogleAuthorizationService() {}
 
     @NonNull
-    static AuthorizationRequest buildRequest() {
-        List<Scope> scopes = Arrays.asList(
-                new Scope(SCOPE_YOUTUBE),
-                new Scope(SCOPE_OPENID),
-                new Scope(SCOPE_EMAIL),
-                new Scope(SCOPE_PROFILE));
+    static AuthorizationRequest buildRequest(String... scopeNames) {
+        List<Scope> scopes = new java.util.ArrayList<>();
+        for (String scopeName : scopeNames) {
+            scopes.add(new Scope(scopeName));
+        }
         return AuthorizationRequest.builder()
                 .setRequestedScopes(scopes)
                 .build();
@@ -60,7 +57,13 @@ public final class GoogleAuthorizationService {
     @NonNull
     public static Task<AuthorizationResult> authorize(@NonNull Context context) {
         AuthorizationClient client = Identity.getAuthorizationClient(context);
-        return client.authorize(buildRequest());
+        return client.authorize(buildRequest(SCOPE_YOUTUBE));
+    }
+
+    @NonNull
+    public static Task<AuthorizationResult> authorizeDrive(@NonNull Context context) {
+        AuthorizationClient client = Identity.getAuthorizationClient(context);
+        return client.authorize(buildRequest(SCOPE_DRIVE_FILE));
     }
 
     @Nullable
@@ -79,16 +82,27 @@ public final class GoogleAuthorizationService {
      */
     @Nullable
     public static String requestAccessTokenSilently(@Nullable Context context, long timeoutSeconds) {
+        return requestAccessTokenSilently(context, timeoutSeconds, SCOPE_YOUTUBE);
+    }
+
+    @Nullable
+    public static String requestDriveAccessTokenSilently(@Nullable Context context, long timeoutSeconds) {
+        return requestAccessTokenSilently(context, timeoutSeconds, SCOPE_DRIVE_FILE);
+    }
+
+    @Nullable
+    private static String requestAccessTokenSilently(@Nullable Context context, long timeoutSeconds,
+                                                     String scopeName) {
         if (context == null || timeoutSeconds <= 0) {
             return null;
         }
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            // Waiting here could deadlock: Play Services delivers its result on the main thread.
             return null;
         }
         try {
+            AuthorizationClient client = Identity.getAuthorizationClient(context.getApplicationContext());
             AuthorizationResult result = Tasks.await(
-                    authorize(context.getApplicationContext()), timeoutSeconds, TimeUnit.SECONDS);
+                    client.authorize(buildRequest(scopeName)), timeoutSeconds, TimeUnit.SECONDS);
             if (result == null || result.hasResolution()) {
                 return null;
             }

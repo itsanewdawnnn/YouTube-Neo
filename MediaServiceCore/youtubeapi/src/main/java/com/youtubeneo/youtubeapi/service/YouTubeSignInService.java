@@ -15,7 +15,6 @@ import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper;
 import com.youtubeneo.googlecommon.service.oauth.YouTubeAccount;
 import com.youtubeneo.youtubeapi.service.internal.KeptTokens;
 import com.youtubeneo.youtubeapi.service.internal.YouTubeAccountManager;
-import io.reactivex.rxjava3.core.Observable;
 
 import java.util.List;
 import java.util.Map;
@@ -50,11 +49,6 @@ public class YouTubeSignInService implements SignInService {
         }
 
         return sInstance;
-    }
-
-    @Override
-    public Observable<String> signInObserve() {
-        return mAccountManager.signInObserve();
     }
 
     /**

@@ -3,15 +3,18 @@ package com.youtubeneo.youtubeapi.browse.v2
 import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper
 import com.youtubeneo.googlecommon.common.helpers.YouTubeHelper
 import com.youtubeneo.googlecommon.common.helpers.tests.TestHelpers
+import com.youtubeneo.youtubeapi.test.CredentialTest
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
 
 @RunWith(RobolectricTestRunner::class)
+@Category(CredentialTest::class)
 class BrowseService2Test {
     private lateinit var mBrowseService2: BrowseService2
 

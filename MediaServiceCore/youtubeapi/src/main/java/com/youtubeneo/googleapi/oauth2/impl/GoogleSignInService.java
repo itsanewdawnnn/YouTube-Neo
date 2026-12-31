@@ -5,7 +5,6 @@ import androidx.annotation.Nullable;
 import com.youtubeneo.googleapi.oauth2.manager.OAuth2AccountManager;
 import com.youtubeneo.mediaserviceinterfaces.oauth.SignInService;
 import com.youtubeneo.mediaserviceinterfaces.oauth.Account;
-import com.youtubeneo.mediaserviceinterfaces.oauth.SignInCode;
 import com.youtubeneo.sharedutils.rx.RxHelper;
 
 import java.util.List;
@@ -29,22 +28,8 @@ public class GoogleSignInService implements SignInService {
         return sInstance;
     }
 
-    @Override
-    public Observable<SignInCode> signInObserve() {
-        return RxHelper.createLong(emitter -> {
-            SignInCode signInCode = mAccountManager.getSignInCode();
-
-            if (signInCode == null) {
-                RxHelper.onError(emitter, "User code result is empty");
-                return;
-            }
-
-            emitter.onNext(signInCode);
-
-            mAccountManager.waitUserCodeConfirmation();
-
-            emitter.onComplete();
-        });
+    public void completeAuthorization(String accessToken, long expiresAtMs) {
+        mAccountManager.signInWithAccessToken(accessToken, expiresAtMs);
     }
 
     @Override

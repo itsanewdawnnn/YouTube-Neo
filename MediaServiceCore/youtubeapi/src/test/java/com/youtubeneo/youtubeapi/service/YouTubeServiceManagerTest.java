@@ -5,9 +5,11 @@ import com.youtubeneo.mediaserviceinterfaces.data.MediaGroup;
 import com.youtubeneo.mediaserviceinterfaces.data.MediaItem;
 import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper;
 import com.youtubeneo.googlecommon.common.helpers.tests.TestHelpers;
+import com.youtubeneo.youtubeapi.test.CredentialTest;
 
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.experimental.categories.Category;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
@@ -18,6 +20,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
+@Category(CredentialTest.class)
 public class YouTubeServiceManagerTest {
     private ServiceManager mService;
 

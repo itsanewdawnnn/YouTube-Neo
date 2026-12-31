@@ -1,16 +1,15 @@
 package com.youtubeneo.youtubeapi.auth.V2;
 
-import com.youtubeneo.googlecommon.common.constants.ConstantsService;
-import com.youtubeneo.googlecommon.common.constants.data.ConstantsResult;
 import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
-import com.youtubeneo.googlecommon.common.models.auth.UserCode;
 import com.youtubeneo.googlecommon.common.models.auth.info.AccountInt;
 import com.youtubeneo.googlecommon.common.models.auth.info.AccountsList;
 import com.youtubeneo.googlecommon.common.helpers.RetrofitHelper;
 import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper;
 import com.youtubeneo.googlecommon.common.helpers.tests.TestHelpers;
+import com.youtubeneo.youtubeapi.test.CredentialTest;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.experimental.categories.Category;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowLog;
@@ -24,6 +23,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
+@Category(CredentialTest.class)
 public class AuthApiTest {
     private static final String RAW_JSON_AUTH_DATA = "{\"client_id\":\"test-client-id.apps.googleusercontent.com\"," +
             "\"client_secret\":\"test-client-secret\"," +
@@ -36,17 +36,15 @@ public class AuthApiTest {
 
     @Before
     public void setUp() {
-        // fix issue: No password supplied for PKCS#12 KeyStore
-        // https://github.com/robolectric/robolectric/issues/5115
         System.setProperty("javax.net.ssl.trustStoreType", "JKS");
 
-        ShadowLog.stream = System.out; // catch Log class output
+        ShadowLog.stream = System.out;
 
         mService = RetrofitHelper.create(AuthApi.class);
 
         RetrofitOkHttpHelper.getAuthHeaders().put("Authorization", TestHelpers.getAuthorization());
     }
-    
+
     @Test
     public void testThatUserIsAuthenticated() throws IOException {
         Call<AccessToken> wrapper = mService.updateAccessToken(RAW_JSON_AUTH_DATA);
@@ -58,7 +56,7 @@ public class AuthApiTest {
         assertEquals("Auth type Bearer", "Bearer", token.getTokenType());
         assertTrue("Token not null", token.getAccessToken().length() > 50);
     }
-    
+
     @Test
     public void testThatUserCanRefreshToken() throws IOException {
         Call<AccessToken> wrapper = mService.updateAccessToken(
@@ -71,19 +69,6 @@ public class AuthApiTest {
 
         assertEquals("Auth type Bearer", "Bearer", token.getTokenType());
         assertTrue("Token not null", token.getAccessToken().length() > 50);
-    }
-
-    @Test
-    public void testThatUserCodeFieldsNotEmpty() throws IOException {
-        UserCode code = getUserCode();
-        assertTrue(notEmpty(code.getUserCode()));
-        assertTrue(notEmpty(code.getDeviceCode()));
-    }
-
-    @Test
-    public void testThatUserStillNotSignedIn() throws IOException {
-        AccessToken token = getAccessToken();
-        assertEquals("authorization_pending", token.getError());
     }
 
     @Test
@@ -106,33 +91,4 @@ public class AuthApiTest {
         assertNotNull("Account contains Thumbnails", selectedAccount.getThumbnails());
     }
 
-    private boolean notEmpty(String userCode) {
-        System.out.println("Important code is: " + userCode);
-        return userCode != null && userCode.length() > 5;
-    }
-
-    private UserCode getUserCode() throws IOException {
-        Call<UserCode> userCode = mService.getUserCode(AuthApiHelper.getUserCodeQuery(getClientId()));
-        Response<UserCode> response = userCode.execute();
-        return response.body();
-    }
-
-    private AccessToken getAccessToken() throws IOException {
-        UserCode userCode = getUserCode();
-        System.out.println("The user code is: " + userCode.getUserCode());
-
-        Call<AccessToken> token = mService.getAccessToken(AuthApiHelper.getRefreshTokenQuery(userCode.getDeviceCode(), getClientId(), getClientSecret()));
-        Response<AccessToken> response = token.execute();
-        return response.body();
-    }
-
-    private String getClientId() {
-        ConstantsResult constants = ConstantsService.getConstants();
-        return constants != null ? constants.getClientId() : null;
-    }
-
-    private String getClientSecret() {
-        ConstantsResult constants = ConstantsService.getConstants();
-        return constants != null ? constants.getClientSecret() : null;
-    }
 }

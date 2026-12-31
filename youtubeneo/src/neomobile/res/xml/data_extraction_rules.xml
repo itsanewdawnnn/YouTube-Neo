@@ -9,7 +9,6 @@
         <exclude domain="file" path="offline" />
         <exclude domain="external" path="offline" />
         <exclude domain="sharedpref" path="MediaServiceCache.xml" />
-        <exclude domain="sharedpref" path="youtube_neo_device_session.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="global_prefs" />
@@ -17,6 +16,5 @@
         <exclude domain="file" path="offline" />
         <exclude domain="external" path="offline" />
         <exclude domain="sharedpref" path="MediaServiceCache.xml" />
-        <exclude domain="sharedpref" path="youtube_neo_device_session.xml" />
     </device-transfer>
 </data-extraction-rules>

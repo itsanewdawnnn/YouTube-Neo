@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android Auto Backup rules for API < 31 (android:fullBackupContent).
-     Keeps sign-in tokens, account-scoped preferences, offline videos and the device-code
-     session out of cloud backups. After a restore the user simply signs in again.
+     Keeps sign-in tokens, account-scoped preferences and offline videos out of cloud backups.
+     After a restore the user simply signs in again.
 
      files/global_prefs/ holds GlobalPreferences' file-backed data (SharedPreferencesBase#setData):
        oauth2_account_data        - OAuth refresh/access tokens
@@ -10,7 +10,6 @@
      files/yt_service_prefs/ holds account-scoped channel and feed preferences.
      The offline library lives in files/offline and the external files offline directory.
      shared_prefs/MediaServiceCache.xml holds player extractor cache.
-     shared_prefs/youtube_neo_device_session.xml holds a pending device-code sign-in session.
 
      The in-app Backup & Restore feature copies files itself and is unaffected by these rules. -->
 <full-backup-content>
@@ -19,5 +18,4 @@
     <exclude domain="file" path="offline" />
     <exclude domain="external" path="offline" />
     <exclude domain="sharedpref" path="MediaServiceCache.xml" />
-    <exclude domain="sharedpref" path="youtube_neo_device_session.xml" />
 </full-backup-content>

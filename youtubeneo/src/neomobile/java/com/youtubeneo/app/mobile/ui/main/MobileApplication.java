@@ -295,8 +295,8 @@ public class MobileApplication extends MainApplication {
         // Reuse the live player task (same engine/session) whenever a screen asks to open the
         // player again, e.g. launcher/Splash after Home background audio.
         viewManager.setPlayerTaskBringer(() -> MiniPlayerTasks.bringExistingPlayerToFront(this));
-        // E-20: the legacy device-code sign-in and WebBrowser screens are not exposed on
-        // the phone (Cast has its own code path; links go to Custom Tabs via Utils.openLink).
+        // E-20: the legacy WebBrowser screen is not exposed on the phone (Cast has its own code
+        // path; links go to Custom Tabs via Utils.openLink).
     }
 
     /** Lifecycle callbacks with empty defaults, so callers override only what they need. */

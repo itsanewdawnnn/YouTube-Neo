@@ -57,7 +57,7 @@ jobs:
       - name: Run neomobile unit tests
         run: |
           for attempt in 1 2 3; do
-            ./gradlew :youtubeneo:testNeomobileDebugUnitTest :common:testNeomobileDebugUnitTest --no-daemon && exit 0
+            ./gradlew :youtubeneo:testNeomobileDebugUnitTest :common:testNeomobileDebugUnitTest :youtubeapi:testMobileDebugUnitTest --no-daemon && exit 0
             if [ "$attempt" -eq 3 ]; then exit 1; fi
             echo "Gradle attempt $attempt failed; retrying in $((attempt * 20))s"
             sleep $((attempt * 20))

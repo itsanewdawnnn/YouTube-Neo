@@ -8,15 +8,9 @@
     <string name="mobile_signin_error_title">Gagal masuk</string>
     <string name="mobile_signin_error_generic">Tidak dapat menyelesaikan proses masuk. Silakan coba lagi.</string>
     <string name="mobile_signin_retry">Coba masuk lagi</string>
-    <string name="mobile_signin_checking">Menunggu Google… Layar ini tertutup otomatis.</string>
     <string name="mobile_signin_error_network">Tidak dapat menghubungi Google. Periksa koneksi Anda, lalu coba lagi.</string>
     <string name="mobile_signin_error_account">Google menyetujui proses masuk, tetapi akun Anda tidak dapat dimuat. Silakan coba lagi.</string>
-    <string name="mobile_signin_error_browser">Tidak dapat membuka browser. Pasang atau aktifkan browser, lalu coba lagi.</string>
     <string name="mobile_signin_error_cancelled">Proses masuk dibatalkan. Silakan coba lagi.</string>
-    <string name="mobile_signin_error_expired">Kode masuk Google sudah kedaluwarsa. Silakan coba lagi.</string>
-    <string name="mobile_signin_return_channel">Masuk</string>
-    <string name="mobile_signin_return_title">Berhasil masuk ke YouTube Neo</string>
-    <string name="mobile_signin_return_body">Ketuk untuk kembali ke aplikasi.</string>
     <string name="mobile_signin_title">Masuk ke YouTube Neo</string>
     <string name="mobile_signin_subtitle">Gunakan Akun Google Anda untuk mendapatkan langganan, playlist, dan riwayat di perangkat ini.</string>
     <string name="mobile_search_hint">Telusuri YouTube</string>

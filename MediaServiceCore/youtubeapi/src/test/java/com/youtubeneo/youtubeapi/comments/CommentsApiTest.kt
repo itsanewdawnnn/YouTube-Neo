@@ -9,9 +9,11 @@ import com.youtubeneo.youtubeapi.next.v2.WatchNextApi
 import com.youtubeneo.youtubeapi.next.v2.WatchNextApiHelper
 import com.youtubeneo.youtubeapi.next.v2.gen.getCommentPanel
 import com.youtubeneo.youtubeapi.next.v2.gen.getTopCommentsToken
+import com.youtubeneo.youtubeapi.test.CredentialTest
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLog
@@ -64,6 +66,7 @@ class CommentsApiTest {
     }
 
     @Test
+    @Category(CredentialTest::class)
     fun testToggleLike() {
         RetrofitOkHttpHelper.authHeaders["Authorization"] = TestHelpers.getAuthorization()
 

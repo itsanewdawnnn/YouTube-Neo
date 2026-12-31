@@ -4,8 +4,10 @@ import com.youtubeneo.googlecommon.common.helpers.RetrofitHelper;
 import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper;
 import com.youtubeneo.googlecommon.common.helpers.tests.TestHelpers;
 import com.youtubeneo.youtubeapi.feedback.models.FeedbackResponse;
+import com.youtubeneo.youtubeapi.test.CredentialTest;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.experimental.categories.Category;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowLog;
@@ -15,6 +17,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
+@Category(CredentialTest.class)
 public class FeedbackApiTest {
     private static final String SAMPLE_TOKEN = "AB9zfpIM9cPZbJlLPimo5tD6dMauYqUvQdwDIKB3mOBOnh1nwz5zztz28BZ75alUCedlk2Tfe6qzogkqvHWGY9rSEQNcMugsEAuapP5WDnszLi5GLCZg2D8uK2bSJbnGocCchc5KKoE2";
     private FeedbackApi mService;

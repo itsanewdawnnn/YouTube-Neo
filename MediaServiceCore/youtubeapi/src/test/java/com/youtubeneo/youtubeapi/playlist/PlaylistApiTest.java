@@ -6,8 +6,10 @@ import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper;
 import com.youtubeneo.googlecommon.common.helpers.tests.TestHelpers;
 import com.youtubeneo.youtubeapi.playlist.models.PlaylistInfoItem;
 import com.youtubeneo.youtubeapi.playlist.models.PlaylistsResult;
+import com.youtubeneo.youtubeapi.test.CredentialTest;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.experimental.categories.Category;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.shadows.ShadowLog;
@@ -18,6 +20,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
+@Category(CredentialTest.class)
 public class PlaylistApiTest {
     private PlaylistApi mService;
 
