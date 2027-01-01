@@ -1,6 +1,7 @@
 package com.youtubeneo.youtubeapi.auth.V2;
 
 import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
+import com.youtubeneo.googlecommon.common.models.auth.UserCode;
 import com.youtubeneo.googlecommon.common.models.auth.info.AccountsList;
 import com.youtubeneo.googlecommon.common.converters.jsonpath.WithJsonPath;
 
@@ -11,6 +12,14 @@ import retrofit2.http.POST;
 
 @WithJsonPath
 public interface AuthApi {
+    @Headers("Content-Type: application/json")
+    @POST("https://www.youtube.com/o/oauth2/device/code")
+    Call<UserCode> getUserCode(@Body String authQuery);
+
+    @Headers("Content-Type: application/json")
+    @POST("https://www.youtube.com/o/oauth2/token")
+    Call<AccessToken> getAccessToken(@Body String authQuery);
+
     @Headers("Content-Type: application/json")
     @POST("https://www.youtube.com/o/oauth2/token")
     Call<AccessToken> updateAccessToken(@Body String authQuery);

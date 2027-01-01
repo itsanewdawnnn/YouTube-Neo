@@ -3,6 +3,7 @@ package com.youtubeneo.googlecommon.common.helpers
 import com.google.net.cronet.okhttptransport.CronetInterceptor
 import com.youtubeneo.sharedutils.cronet.CronetManager
 import com.youtubeneo.sharedutils.okhttp.OkHttpManager
+import com.youtubeneo.googleapi.oauth2.manager.OAuth2AccountManager
 import com.youtubeneo.youtubeapi.common.helpers.AppConstants
 import com.youtubeneo.youtubeapi.app.AppService
 import com.youtubeneo.youtubeapi.service.YouTubeSignInService
@@ -71,7 +72,14 @@ internal object RetrofitOkHttpHelper {
             if (rejectedHeader == null || response.priorResponse != null) {
                 null
             } else {
-                val refreshed = YouTubeSignInService.instance().refreshAuthHeader(rejectedHeader)
+                val url = response.request.url.toString()
+                val refreshed = if (url.startsWith("https://www.googleapis.com/drive/v3")
+                    || url.startsWith("https://www.googleapis.com/upload/drive/v3")
+                ) {
+                    OAuth2AccountManager.instance().refreshAuthHeader(rejectedHeader)
+                } else {
+                    YouTubeSignInService.instance().refreshAuthHeader(rejectedHeader)
+                }
                 if (refreshed == null) null else response.request.newBuilder().header("Authorization", refreshed).build()
             }
         }

@@ -1,6 +1,9 @@
 package com.youtubeneo.googleapi.oauth2.manager;
 
+import androidx.annotation.Nullable;
+
 import com.youtubeneo.googleapi.oauth2.OAuth2Service;
+import com.youtubeneo.googlecommon.common.helpers.RetrofitOkHttpHelper;
 import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
 import com.youtubeneo.googlecommon.service.oauth.YouTubeAccount;
 import com.youtubeneo.mediaserviceinterfaces.oauth.Account;
@@ -15,9 +18,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 public class OAuth2AccountManager extends OAuth2AccountManagerBase {
     private static final String TAG = OAuth2AccountManager.class.getSimpleName();
+    private static final long UNAUTHORIZED_REFRESH_INTERVAL_MS = 60L * 1_000L;
     private static OAuth2AccountManager sInstance;
     private final OAuth2Service mOAuth2Service;
     private Runnable mOnChange;
+    private long mLastUnauthorizedRefreshMs;
     /**
      * Fix ConcurrentModificationException when using {@link #getSelectedAccount()}
      */
@@ -210,12 +215,16 @@ public class OAuth2AccountManager extends OAuth2AccountManagerBase {
             return null;
         }
         if (account.isGoogleAuthorizationAccount()) {
+            String previousToken = account.getAccessToken();
             String accessToken = GoogleAuthorizationService.requestDriveAccessTokenSilently(
                     GlobalPreferences.context(), 30L);
-            if (accessToken != null && !accessToken.isEmpty()) {
+            if (accessToken != null && !accessToken.isEmpty() && !Helpers.equals(accessToken, previousToken)) {
                 account.setAccessToken(accessToken, now + GoogleAuthorizationService.ACCESS_TOKEN_LIFETIME_MS);
                 setAccountManagerData(Helpers.mergeArray(mAccounts.toArray()));
                 return "Bearer " + accessToken;
+            }
+            if (previousToken != null && account.getAccessTokenExpiresAtMs() > now) {
+                return "Bearer " + previousToken;
             }
             return null;
         }
@@ -229,5 +238,49 @@ public class OAuth2AccountManager extends OAuth2AccountManagerBase {
         }
         String tokenType = token.getTokenType() != null ? token.getTokenType() : "Bearer";
         return tokenType + " " + token.getAccessToken();
+    }
+
+    @Nullable
+    public synchronized String refreshAuthHeader(@Nullable String rejectedHeader) {
+        if (rejectedHeader == null) {
+            return null;
+        }
+        Account selected = getSelectedAccount();
+        if (!(selected instanceof YouTubeAccount)) {
+            return null;
+        }
+        YouTubeAccount account = (YouTubeAccount) selected;
+        long nowMs = System.currentTimeMillis();
+        if (!account.isGoogleAuthorizationAccount()) {
+            if (nowMs - mLastUnauthorizedRefreshMs < UNAUTHORIZED_REFRESH_INTERVAL_MS) {
+                return null;
+            }
+            mLastUnauthorizedRefreshMs = nowMs;
+            invalidateCache();
+            checkAuth();
+            return RetrofitOkHttpHelper.getAuthHeaders().get("Authorization");
+        }
+        String currentHeader = "Bearer " + account.getAccessToken();
+        if (!Helpers.equals(currentHeader, rejectedHeader)) {
+            return Helpers.equals(RetrofitOkHttpHelper.getAuthHeaders().get("Authorization"), currentHeader)
+                    ? currentHeader : null;
+        }
+        if (nowMs - mLastUnauthorizedRefreshMs < UNAUTHORIZED_REFRESH_INTERVAL_MS) {
+            return null;
+        }
+        mLastUnauthorizedRefreshMs = nowMs;
+        String rejectedToken = GoogleAuthorizationService.extractBearerToken(rejectedHeader);
+        GoogleAuthorizationService.clearCachedToken(GlobalPreferences.context(), rejectedToken);
+        String accessToken = GoogleAuthorizationService.requestDriveAccessTokenSilently(
+                GlobalPreferences.context(), 30L);
+        if (accessToken == null || accessToken.isEmpty()
+                || Helpers.equals(accessToken, account.getAccessToken())) {
+            return null;
+        }
+        account.setAccessToken(accessToken, nowMs + GoogleAuthorizationService.ACCESS_TOKEN_LIFETIME_MS);
+        setAccountManagerData(Helpers.mergeArray(mAccounts.toArray()));
+        String refreshedHeader = "Bearer " + accessToken;
+        setAuthorizationHeader(refreshedHeader);
+        return refreshedHeader;
     }
 }

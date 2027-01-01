@@ -120,23 +120,22 @@ public class YouTubeAccount implements Account {
             String name = account.getName();
             String email = account.getEmail();
             String channel = account.getChannelName();
-            // Google-authorization sessions have no refresh token; compare their access tokens
-            // (and the page id below) so different Google accounts never collapse into one.
+            boolean nameEquals = Helpers.equals(name, getName());
+            boolean emailEquals = email == null || getEmail() == null || Helpers.equals(email, getEmail());
+            boolean channelEquals = channel == null || getChannelName() == null || Helpers.equals(channel, getChannelName());
+            if (getAccessToken() != null && account.getAccessToken() != null) {
+                if (getPageIdToken() != null && pageId != null) {
+                    return Helpers.equals(pageId, getPageIdToken());
+                }
+                return nameEquals && emailEquals && channelEquals;
+            }
             boolean tokenEquals;
             if (getRefreshToken() != null || token != null) {
                 tokenEquals = Helpers.equals(token, getRefreshToken());
-            } else if (getAccessToken() != null && account.getAccessToken() != null) {
-                // Two Google-authorization sessions: tokens identify the Google account (the page
-                // id below separates brand channels of the same Google account).
-                return Helpers.equals(account.getAccessToken(), getAccessToken())
-                        && Helpers.equals(pageId, getPageIdToken());
             } else {
                 tokenEquals = true;
             }
             boolean pageIdEquals = Helpers.equals(pageId, getPageIdToken());
-            boolean nameEquals = Helpers.equals(name, getName());
-            boolean emailEquals = email == null || getEmail() == null || Helpers.equals(email, getEmail());
-            boolean channelEquals = channel == null || getChannelName() == null || Helpers.equals(channel, getChannelName());
             return (tokenEquals && pageIdEquals) || (nameEquals && emailEquals && channelEquals);
         }
 
@@ -210,7 +209,9 @@ public class YouTubeAccount implements Account {
         if (mRefreshToken == null) {
             mRefreshToken = originAccount.getRefreshToken();
         }
-        if (mAccessToken == null) {
+        // A refresh-token account must not inherit an old Play Services access token: the
+        // presence of an access token would switch the account to the removable-token path.
+        if (mAccessToken == null && mRefreshToken == null) {
             mAccessToken = originAccount.getAccessToken();
             mAccessTokenExpiresAtMs = originAccount.getAccessTokenExpiresAtMs();
         }

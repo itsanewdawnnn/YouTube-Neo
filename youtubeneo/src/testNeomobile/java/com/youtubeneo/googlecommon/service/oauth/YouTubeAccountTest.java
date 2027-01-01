@@ -102,20 +102,36 @@ public class YouTubeAccountTest {
     }
 
     @Test
-    public void googleAuthorizationAccountsCompareByTokenAndPageId() throws Exception {
+    public void googleAuthorizationAccountsCompareByIdentityNotEphemeralToken() throws Exception {
         YouTubeAccount first = YouTubeAccount.fromToken(null);
         first.setAccessToken("token-a", 1000L);
         set(first, "mName", "A");
-        YouTubeAccount second = YouTubeAccount.fromToken(null);
-        second.setAccessToken("token-b", 1000L);
-        set(second, "mName", "A");
+        set(first, "mEmail", "a@example.com");
+        set(first, "mPageIdToken", "page-1");
+        YouTubeAccount refreshed = YouTubeAccount.fromToken(null);
+        refreshed.setAccessToken("token-b", 2000L);
+        set(refreshed, "mName", "A");
+        set(refreshed, "mEmail", "a@example.com");
+        set(refreshed, "mPageIdToken", "page-1");
 
-        org.junit.Assert.assertNotEquals(first, second);
+        assertEquals(first, refreshed);
 
-        YouTubeAccount same = YouTubeAccount.fromToken(null);
-        same.setAccessToken("token-a", 1000L);
-        set(same, "mName", "A");
-        assertEquals(first, same);
+        YouTubeAccount otherChannel = YouTubeAccount.fromToken(null);
+        otherChannel.setAccessToken("token-c", 3000L);
+        set(otherChannel, "mName", "A");
+        set(otherChannel, "mEmail", "a@example.com");
+        set(otherChannel, "mPageIdToken", "page-2");
+        org.junit.Assert.assertNotEquals(first, otherChannel);
+
+        YouTubeAccount firstOwner = YouTubeAccount.fromToken(null);
+        firstOwner.setAccessToken("token-d", 4000L);
+        set(firstOwner, "mName", "Owner One");
+        set(firstOwner, "mEmail", "one@example.com");
+        YouTubeAccount otherOwner = YouTubeAccount.fromToken(null);
+        otherOwner.setAccessToken("token-e", 5000L);
+        set(otherOwner, "mName", "Owner Two");
+        set(otherOwner, "mEmail", "two@example.com");
+        org.junit.Assert.assertNotEquals(firstOwner, otherOwner);
     }
 
     @Test

@@ -25,6 +25,7 @@ public class YouTubeSignInService implements SignInService {
     private static YouTubeSignInService sInstance;
     private final YouTubeAccountManager mAccountManager;
     private volatile AuthHeader mAuthHeader;
+    private boolean mPendingAuthorizationSignIn;
     private long mLastUnauthorizedRefreshMs;
     private String mLastUnauthorizedRejectedHeader;
     private final AtomicBoolean mSilentRefreshInFlight = new AtomicBoolean(false);
@@ -52,18 +53,21 @@ public class YouTubeSignInService implements SignInService {
     }
 
     /**
-     * Completes sign-in with a short-lived access token returned by Google Play Services
-     * AuthorizationClient. Loads the Google account's YouTube channels and stores the session.
+     * Completes sign-in with the refresh token returned by the OAuth device-code flow. Loads the
+     * Google account's YouTube channels and stores a durable session that refreshes itself.
      */
-    public void signInWithAccessToken(String accessToken, long expiresAtMs) {
-        mAccountManager.signInWithAccessToken(accessToken, expiresAtMs);
+    public void signInWithRefreshToken(String refreshToken) {
+        mAccountManager.signInWithRefreshToken(refreshToken);
     }
 
     /** Uses the freshly returned access token for the account-list request during sign-in. */
     public synchronized void beginAuthorizationSignIn(String accessToken, long expiresAtMs) {
         long nowMs = System.currentTimeMillis();
+        mPendingAuthorizationSignIn = true;
         mAuthHeader = new AuthHeader("Bearer " + accessToken, nowMs, expiresAtMs);
         syncWithRetrofit();
+        Log.i(TAG, "Sign-in authorization header ready=%s",
+                RetrofitOkHttpHelper.getAuthHeaders().containsKey("Authorization"));
     }
 
     public void checkAuth() {
@@ -90,8 +94,7 @@ public class YouTubeSignInService implements SignInService {
         // New plug-and-play Google sign-in (AuthorizationClient): the account has a short-lived
         // Google access token instead of a refresh token. Rebuild its header and ask Google for a
         // new token silently when it gets old (off the main thread only, to avoid deadlock).
-        if (googleAccount != null && googleAccount.getRefreshToken() == null
-                && googleAccount.isGoogleAuthorizationAccount()) {
+        if (googleAccount != null && googleAccount.isGoogleAuthorizationAccount()) {
             updateAuthorizationAccountHeaders(googleAccount, forceRefresh);
             return;
         }
@@ -142,18 +145,25 @@ public class YouTubeSignInService implements SignInService {
 
     private void updateAuthorizationAccountHeaders(YouTubeAccount account, boolean forceRefresh) {
         long nowMs = System.currentTimeMillis();
+        String previousToken = account.getAccessToken();
         mAuthHeader = forceRefresh ? null : authHeaderFromStoredToken(account, nowMs);
         boolean refreshed = false;
         if (mAuthHeader == null) {
             String token = GoogleAuthorizationService.requestAccessTokenSilently(
                     GlobalPreferences.context(), 30L);
-            if (token != null && !token.isEmpty()) {
+            boolean rejectedTokenReturned = forceRefresh
+                    && Helpers.equals(token, previousToken);
+            if (token != null && !token.isEmpty() && !rejectedTokenReturned) {
                 long expiresAtMs = nowMs + GoogleAuthorizationService.ACCESS_TOKEN_LIFETIME_MS;
                 account.setAccessToken(token, expiresAtMs);
                 mAccountManager.updateSelectedAccessToken(token, expiresAtMs);
                 mAuthHeader = new AuthHeader("Bearer " + token, nowMs, expiresAtMs);
                 refreshed = true;
+            } else if (forceRefresh && previousToken != null) {
+                account.setAccessToken(previousToken, 0L);
+                mAccountManager.updateSelectedAccessToken(previousToken, 0L);
             }
+            Log.i(TAG, "Silent Google token refresh after rejection=%s", refreshed);
         }
 
         syncWithRetrofit();
@@ -183,7 +193,7 @@ public class YouTubeSignInService implements SignInService {
             return false;
         }
         YouTubeAccount googleAccount = (YouTubeAccount) account;
-        if (googleAccount.getRefreshToken() != null || !googleAccount.isGoogleAuthorizationAccount()) {
+        if (!googleAccount.isGoogleAuthorizationAccount()) {
             return false;
         }
         return !googleAccount.hasFreshAccessToken(System.currentTimeMillis());
@@ -199,7 +209,7 @@ public class YouTubeSignInService implements SignInService {
             return false;
         }
         YouTubeAccount googleAccount = (YouTubeAccount) account;
-        if (googleAccount.getRefreshToken() != null || !googleAccount.isGoogleAuthorizationAccount()) {
+        if (!googleAccount.isGoogleAuthorizationAccount()) {
             return false;
         }
         if (!mSilentRefreshInFlight.compareAndSet(false, true)) {
@@ -207,9 +217,10 @@ public class YouTubeSignInService implements SignInService {
         }
         try {
             long nowMs = System.currentTimeMillis();
+            String previousToken = googleAccount.getAccessToken();
             String token = GoogleAuthorizationService.requestAccessTokenSilently(
                     GlobalPreferences.context(), 30L);
-            if (token == null || token.isEmpty()) {
+            if (token == null || token.isEmpty() || Helpers.equals(token, previousToken)) {
                 return false;
             }
             long expiresAtMs = nowMs + GoogleAuthorizationService.ACCESS_TOKEN_LIFETIME_MS;
@@ -255,6 +266,7 @@ public class YouTubeSignInService implements SignInService {
     }
 
     public synchronized void invalidateCache() {
+        mPendingAuthorizationSignIn = false;
         mAuthHeader = null;
         mLastUnauthorizedRejectedHeader = null;
         syncWithRetrofit();
@@ -267,7 +279,7 @@ public class YouTubeSignInService implements SignInService {
 
     @Nullable
     public synchronized String refreshAuthHeader(@Nullable String rejectedHeader) {
-        if (rejectedHeader == null) {
+        if (rejectedHeader == null || mPendingAuthorizationSignIn) {
             return null;
         }
         try {
@@ -281,7 +293,8 @@ public class YouTubeSignInService implements SignInService {
                 && Helpers.equals(mAuthHeader.header, RetrofitOkHttpHelper.getAuthHeaders().get("Authorization"))) {
             return mAuthHeader.header;
         }
-        if (mAccountManager.getSelectedAccount() == null) {
+        Account selectedAccount = mAccountManager.getSelectedAccount();
+        if (selectedAccount == null) {
             return null;
         }
         long nowMs = System.currentTimeMillis();
@@ -289,6 +302,14 @@ public class YouTubeSignInService implements SignInService {
             return null;
         }
         mLastUnauthorizedRefreshMs = nowMs;
+        if (selectedAccount instanceof YouTubeAccount) {
+            YouTubeAccount googleAccount = (YouTubeAccount) selectedAccount;
+            if (googleAccount.isGoogleAuthorizationAccount()) {
+                String rejectedToken = GoogleAuthorizationService.extractBearerToken(rejectedHeader);
+                GoogleAuthorizationService.clearCachedToken(GlobalPreferences.context(), rejectedToken);
+                Log.w(TAG, "Cleared rejected Google authorization token after HTTP 401");
+            }
+        }
         invalidateCache();
         mLastUnauthorizedRejectedHeader = rejectedHeader;
         updateAuthHeaders(true);
@@ -342,7 +363,8 @@ public class YouTubeSignInService implements SignInService {
             if (account.getName() != null) {
                 name = "ok";
             }
-            if (((YouTubeAccount) account).getRefreshToken() != null) {
+            if (((YouTubeAccount) account).isGoogleAuthorizationAccount()
+                    || ((YouTubeAccount) account).getRefreshToken() != null) {
                 token = "ok";
             }
         }
@@ -393,16 +415,22 @@ public class YouTubeSignInService implements SignInService {
             return;
         }
 
-        Map<String, String> headers = RetrofitOkHttpHelper.getAuthHeaders();
+        applyAuthorizationHeaders(RetrofitOkHttpHelper.getAuthHeaders(), mAuthHeader,
+                getSelectedAccount(), mPendingAuthorizationSignIn);
+    }
+
+    static void applyAuthorizationHeaders(@NonNull Map<String, String> headers,
+                                           @Nullable AuthHeader authHeader,
+                                           @Nullable Account selectedAccount,
+                                           boolean pendingAuthorizationSignIn) {
         headers.clear();
-
-        Account selectedAccount = getSelectedAccount();
-
-        if (mAuthHeader != null && selectedAccount != null) {
-            headers.put("Authorization", mAuthHeader.header);
+        if (authHeader == null) {
+            return;
+        }
+        headers.put("Authorization", authHeader.header);
+        if (!pendingAuthorizationSignIn && selectedAccount instanceof YouTubeAccount) {
             String pageIdToken = ((YouTubeAccount) selectedAccount).getPageIdToken();
             if (pageIdToken != null) {
-                // Apply branded account rights (restricted videos). Branded refresh token with current account page id.
                 headers.put("X-Goog-Pageid", pageIdToken);
             }
         }

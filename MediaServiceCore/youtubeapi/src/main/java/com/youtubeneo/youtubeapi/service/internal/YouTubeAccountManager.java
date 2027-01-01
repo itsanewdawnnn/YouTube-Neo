@@ -11,6 +11,7 @@ import com.youtubeneo.sharedutils.mylogger.Log;
 import com.youtubeneo.sharedutils.prefs.GlobalPreferences;
 import com.youtubeneo.youtubeapi.app.AppService;
 import com.youtubeneo.youtubeapi.auth.V2.AuthService;
+import com.youtubeneo.googlecommon.common.models.auth.AccessToken;
 import com.youtubeneo.googlecommon.common.models.auth.info.AccountInt;
 import com.youtubeneo.sharedutils.rx.RxHelper;
 import com.youtubeneo.youtubeapi.service.YouTubeSignInService;
@@ -84,16 +85,30 @@ public class YouTubeAccountManager {
     }
 
     /**
-     * Completes sign-in with a short-lived access token from Google Play Services
-     * AuthorizationClient. Fetches the Google account's YouTube channels with that token,
-     * stores them (access token + expiry included) and selects the authorized account.
+     * Completes sign-in with the refresh token returned by the OAuth device-code flow. Uses a
+     * short-lived access token for the initial account request, then stores the durable refresh
+     * token so later sessions refresh silently through the YouTube OAuth endpoint.
      */
-    public synchronized void signInWithAccessToken(String accessToken, long expiresAtMs) {
-        if (accessToken == null || accessToken.isEmpty()) {
-            throw new IllegalArgumentException("Missing Google access token");
+    public synchronized void signInWithRefreshToken(String refreshToken) {
+        if (refreshToken == null || refreshToken.isEmpty()) {
+            throw new IllegalArgumentException("Missing Google refresh token");
         }
         init();
         Account previousAccount = getSelectedAccount();
+
+        AccessToken token;
+        try {
+            token = getAuthService().updateAccessToken(refreshToken);
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("Token refresh failed", e);
+        }
+        String accessToken = token != null ? token.getAccessToken() : null;
+        if (accessToken == null || accessToken.isEmpty()) {
+            String error = token != null ? token.getError() : null;
+            throw new IllegalStateException(error != null ? error : ACCOUNTS_LOAD_FAILED);
+        }
+        long lifetimeMs = token.getExpiresIn() > 0 ? token.getExpiresIn() * 1_000L : 60 * 60 * 1_000L;
+        long expiresAtMs = System.currentTimeMillis() + lifetimeMs;
         mSignInService.beginAuthorizationSignIn(accessToken, expiresAtMs);
 
         List<AccountInt> accountsInt;
@@ -107,21 +122,12 @@ public class YouTubeAccountManager {
             throw e;
         }
 
-        List<YouTubeAccount> newAccounts = new java.util.ArrayList<>();
-        boolean anySelected = false;
-        for (AccountInt accountInt : accountsInt) {
-            YouTubeAccount account = YouTubeAccount.from(accountInt);
-            account.setAccessToken(accessToken, expiresAtMs);
-            anySelected |= account.isSelected();
-            newAccounts.add(account);
-        }
-        if (!anySelected && !newAccounts.isEmpty()) {
-            newAccounts.get(0).setSelected(true);
-        }
         for (Account account : mAccounts) {
             ((YouTubeAccount) account).setSelected(false);
         }
-        for (YouTubeAccount account : newAccounts) {
+        for (AccountInt accountInt : accountsInt) {
+            YouTubeAccount account = YouTubeAccount.from(accountInt);
+            account.setRefreshToken(refreshToken);
             addAccount(account);
         }
 
@@ -134,7 +140,7 @@ public class YouTubeAccountManager {
     }
 
     @NonNull
-    private List<AccountInt> loadAccountsWithAuthorizationHeader() {
+    public List<AccountInt> loadAccountsWithAuthorizationHeader() {
         IllegalStateException lastError = null;
 
         for (int i = 0; i < ACCOUNTS_ATTEMPTS; i++) {
@@ -150,6 +156,7 @@ public class YouTubeAccountManager {
             try {
                 List<AccountInt> accounts = getAuthService().getAccounts();
                 if (accounts != null && !accounts.isEmpty()) {
+                    Log.i(TAG, "YouTube accounts loaded: %s", accounts.size());
                     return accounts;
                 }
                 Log.e(TAG, "Account list is empty, attempt %s", i + 1);

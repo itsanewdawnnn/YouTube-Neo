@@ -13,8 +13,10 @@ import java.io.File;
 import java.lang.reflect.Field;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
 public class YouTubeAccountManagerInitTest {
@@ -68,5 +70,35 @@ public class YouTubeAccountManagerInitTest {
         YouTubeAccountManager manager = YouTubeAccountManager.instance(null);
 
         assertNull(manager.getSelectedAccount());
+    }
+
+    @Test
+    public void restoredGoogleAuthorizationSessionKeepsAccessToken() {
+        YouTubeAccount account = YouTubeAccount.fromToken(null);
+        account.setAccessToken("google-access-token", 123456789L);
+        storeAccounts(account.toString());
+
+        YouTubeAccountManager manager = YouTubeAccountManager.instance(null);
+        YouTubeAccount selected = (YouTubeAccount) manager.getSelectedAccount();
+
+        assertNotNull(selected);
+        assertNull(selected.getRefreshToken());
+        assertTrue(selected.isGoogleAuthorizationAccount());
+        assertEquals("google-access-token", selected.getAccessToken());
+        assertEquals(123456789L, selected.getAccessTokenExpiresAtMs());
+        assertTrue(selected.hasFreshAccessToken(100000L));
+        assertFalse(selected.hasFreshAccessToken(123456789L));
+    }
+
+    @Test
+    public void restoredLegacyRefreshTokenAccountRemainsCompatible() {
+        storeAccounts(YouTubeAccount.fromToken("legacy-refresh-token").toString());
+
+        YouTubeAccountManager manager = YouTubeAccountManager.instance(null);
+        YouTubeAccount selected = (YouTubeAccount) manager.getSelectedAccount();
+
+        assertNotNull(selected);
+        assertEquals("legacy-refresh-token", selected.getRefreshToken());
+        assertFalse(selected.isGoogleAuthorizationAccount());
     }
 }
